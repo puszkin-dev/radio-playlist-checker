@@ -392,7 +392,19 @@ internal static class RadioPlaylistChecker
         {
             get { return (Station)(IsBox ? boxStations.SelectedItem : stations.SelectedItem); }
         }
+        private static readonly DateTime ArchiveStart = new DateTime(2008, 1, 1);
+        private readonly ComboBox archiveDates = new ComboBox
+        {
+            FormattingEnabled = true, FormatString = "dd.MM.yyyy", FormatInfo = Polish, MaxDropDownItems = 16
+        };
         private readonly DateTimePicker datePicker = new DateTimePicker();
+        private Control archiveDateFilter;
+        private Control boxDateFilter;
+
+        private DateTime SelectedDate
+        {
+            get { return IsBox ? datePicker.Value.Date : (DateTime)archiveDates.SelectedItem; }
+        }
         private readonly ComboBox hours = new ComboBox();
         private readonly Button choose = new Button();
         private readonly Label status = new Label();
@@ -478,7 +490,9 @@ internal static class RadioPlaylistChecker
             var filters = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 0, 0, 10) };
             datePicker.Format = DateTimePickerFormat.Custom;
             datePicker.CustomFormat = "dd.MM.yyyy";
-            AddFilter(filters, "Wybierz datę", datePicker, 145);
+            archiveDateFilter = AddFilter(filters, "Wybierz datę", archiveDates, 145);
+            boxDateFilter = AddFilter(filters, "Wybierz datę", datePicker, 145);
+            boxDateFilter.Visible = false;
             AddFilter(filters, "Wybierz godzinę", hours, 135);
             choose.Text = "Wybierz";
             choose.AutoSize = true;
@@ -515,7 +529,8 @@ internal static class RadioPlaylistChecker
             status.Text = "Wybierz stację, datę i godzinę.";
             layout.Controls.Add(status, 0, 3);
 
-            datePicker.ValueChanged += delegate { UpdateHours(); };
+            datePicker.ValueChanged += delegate { if (IsBox) UpdateHours(); };
+            archiveDates.SelectedIndexChanged += delegate { if (!IsBox) UpdateHours(); };
             UpdateDateRange();
             Activated += delegate
             {
@@ -528,6 +543,8 @@ internal static class RadioPlaylistChecker
             sources.SelectedIndexChanged += delegate
             {
                 playlist.Items.Clear();
+                archiveDateFilter.Visible = !IsBox;
+                boxDateFilter.Visible = IsBox;
                 UpdateDateRange();
                 UpdateChoose();
                 status.Text = IsBox ? "Wybierz lub wyszukaj stację. Archiwum z ostatnich 7 dni, czas stacji." :
@@ -711,7 +728,7 @@ internal static class RadioPlaylistChecker
         }
 
 
-        private static void AddFilter(FlowLayoutPanel filters, string caption, Control input, int width)
+        private static Control AddFilter(FlowLayoutPanel filters, string caption, Control input, int width)
         {
             var group = new FlowLayoutPanel
             {
@@ -727,6 +744,7 @@ internal static class RadioPlaylistChecker
             input.Margin = Padding.Empty;
             group.Controls.Add(input);
             filters.Controls.Add(group);
+            return group;
         }
 
         private void NavigatePlaylist(object sender, KeyEventArgs args)
@@ -803,9 +821,15 @@ internal static class RadioPlaylistChecker
         private void UpdateDateRange()
         {
             DateTime today = Now.Date;
+            if (!IsBox)
+            {
+                UpdateArchiveDates(today);
+                UpdateHours();
+                return;
+            }
             Station station = SelectedStation;
-            DateTime latest = IsBox && station != null ? station.BoxLatestDate ?? today : today;
-            DateTime earliest = IsBox ? latest.AddDays(-6) : DateTimePicker.MinimumDateTime;
+            DateTime latest = station == null ? today : station.BoxLatestDate ?? today;
+            DateTime earliest = latest.AddDays(-6);
             bool selectedLatest = datePicker.Value.Date == datePicker.MaxDate.Date;
             if (datePicker.MaxDate != latest || datePicker.MinDate != earliest)
             {
@@ -818,10 +842,37 @@ internal static class RadioPlaylistChecker
             UpdateHours();
         }
 
+        private void UpdateArchiveDates(DateTime today)
+        {
+            int count = (today - ArchiveStart).Days + 1;
+            int previousCount = archiveDates.Items.Count;
+            if (previousCount == count)
+                return;
+
+            int previousIndex = archiveDates.SelectedIndex;
+            bool newestSelected = previousIndex == previousCount - 1;
+            archiveDates.BeginUpdate();
+            if (count < previousCount)
+            {
+                while (archiveDates.Items.Count > count)
+                    archiveDates.Items.RemoveAt(archiveDates.Items.Count - 1);
+            }
+            else
+            {
+                archiveDates.Items.AddRange(Enumerable.Range(previousCount, count - previousCount)
+                    .Select(day => (object)ArchiveStart.AddDays(day)).ToArray());
+            }
+            archiveDates.SelectedIndex = newestSelected ? count - 1 : Math.Min(previousIndex, count - 1);
+            archiveDates.EndUpdate();
+        }
+
         private void UpdateHours()
         {
+            if (!IsBox && archiveDates.SelectedIndex < 0)
+                return;
+
             DateTime now = Now;
-            int lastHour = datePicker.Value.Date == now.Date && !IsBox ? now.Hour : 23;
+            int lastHour = !IsBox && SelectedDate == now.Date ? now.Hour : 23;
             if (hours.Items.Count == lastHour + 1)
                 return;
 
@@ -837,7 +888,7 @@ internal static class RadioPlaylistChecker
         private async void LoadSelected(object sender, EventArgs args)
         {
             UpdateHours();
-            DateTime date = datePicker.Value.Date;
+            DateTime date = SelectedDate;
             int hour = hours.SelectedIndex;
             Station station = SelectedStation;
             if (station == null)
@@ -846,7 +897,7 @@ internal static class RadioPlaylistChecker
             string period = date.ToString("d MMMM yyyy", Polish) + ", " + hours.SelectedItem;
             if (IsBox)
                 period += " (czas stacji)";
-            sources.Enabled = datePicker.Enabled = hours.Enabled = choose.Enabled = false;
+            sources.Enabled = archiveDates.Enabled = datePicker.Enabled = hours.Enabled = choose.Enabled = false;
             playlist.Items.Clear();
             bool focusPlaylist = false;
             var log = new PlaylistLog(station, date, hour);
@@ -886,7 +937,7 @@ internal static class RadioPlaylistChecker
             }
             finally
             {
-                sources.Enabled = datePicker.Enabled = hours.Enabled = true;
+                sources.Enabled = archiveDates.Enabled = datePicker.Enabled = hours.Enabled = true;
                 UpdateChoose();
             }
 
