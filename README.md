@@ -6,7 +6,7 @@ Lekka aplikacja na Windows do przeglądania historii emisji polskich i zagranicz
 
 Pobierz plik EXE z sekcji [Releases](https://github.com/puszkin-dev/radio-playlist-checker/releases) i uruchom go. Aplikacja korzysta z .NET Framework oraz z połączenia z internetem.
 
-Wybierz źródło, stację, datę i godzinę. Po pobraniu playlisty strzałka w dół zaznacza kolejno godzinę emisji i utwór. Na wierszu utworu użyj **Shift+F10 → Kopiuj**, aby skopiować wykonawcę i tytuł. W razie błędu można ponowić pobieranie albo zapisać log.
+Wybierz źródło, stację, datę i godzinę. W zakładce odSluchane.eu wpisz fragment nazwy w polu **Szukaj stacji po nazwie**, aby zawęzić listę stacji. Po pobraniu playlisty strzałka w dół zaznacza kolejno godzinę emisji i utwór. Na wierszu utworu użyj **Shift+F10 → Kopiuj**, aby skopiować wykonawcę i tytuł. W razie błędu można ponowić pobieranie albo zapisać log.
 
 Źródła danych to [odSluchane.eu](https://www.odsluchane.eu/) oraz [Online Radio Box](https://onlineradiobox.com/). Dostępność historii zależy od serwisu i stacji.
 

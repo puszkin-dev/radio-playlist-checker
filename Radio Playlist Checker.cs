@@ -341,6 +341,8 @@ internal static class RadioPlaylistChecker
     {
         private readonly TabControl sources = new TabControl();
         private readonly ComboBox stations = new ComboBox();
+        private readonly TextBox stationQuery = new TextBox();
+        private readonly Station[] odsluchaneCatalog = LoadStations();
         private readonly ComboBox boxStations = new ComboBox();
         private readonly TextBox boxQuery = new TextBox();
         private readonly Button boxFind = new Button();
@@ -379,13 +381,13 @@ internal static class RadioPlaylistChecker
             var odsluchane = AddSource("odSluchane.eu");
             var box = AddSource("Online Radio Box");
 
+            AddFilter(odsluchane, "Szukaj stacji po nazwie", stationQuery, 410);
             AddFilter(odsluchane, "Wybierz stację", stations, 410);
             stations.MaxDropDownItems = 16;
             stations.AutoCompleteSource = AutoCompleteSource.ListItems;
             stations.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
-            Station[] available = LoadStations();
-            stations.Items.AddRange(available);
-            stations.SelectedItem = available.First(station => station.id == 3);
+            stations.Items.AddRange(odsluchaneCatalog);
+            stations.SelectedItem = odsluchaneCatalog.First(station => station.id == 3);
 
             AddFilter(box, "Wybierz stację", boxStations, 410);
             boxStations.MaxDropDownItems = 16;
@@ -470,6 +472,8 @@ internal static class RadioPlaylistChecker
                     "Wybierz stację, datę i godzinę.";
                 RefreshBoxCalendar();
             };
+            stationQuery.TextChanged += delegate { FilterOdsluchaneStations(); };
+            stations.SelectedIndexChanged += delegate { UpdateChoose(); };
             boxStations.SelectedIndexChanged += delegate
             {
                 if (IsBox)
@@ -492,6 +496,26 @@ internal static class RadioPlaylistChecker
             tab.Controls.Add(panel);
             sources.TabPages.Add(tab);
             return panel;
+        }
+
+        private void FilterOdsluchaneStations()
+        {
+            string query = stationQuery.Text.Trim();
+            var selected = (Station)stations.SelectedItem;
+            Station[] matches = query.Length == 0 ? odsluchaneCatalog : odsluchaneCatalog
+                .Where(station => Polish.CompareInfo.IndexOf(station.name, query,
+                    CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0).ToArray();
+
+            stations.BeginUpdate();
+            stations.Items.Clear();
+            stations.Items.AddRange(matches);
+            if (matches.Length > 0)
+                stations.SelectedItem = matches.Contains(selected) ? selected : matches[0];
+            stations.EndUpdate();
+
+            UpdateChoose();
+            status.Text = matches.Length == 0 ? "Brak stacji pasujących do wyszukiwania." :
+                "Pasujące stacje: " + matches.Length;
         }
 
         private void UpdateChoose()
