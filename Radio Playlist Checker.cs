@@ -424,6 +424,8 @@ internal static class RadioPlaylistChecker
         private readonly Button choose = new Button();
         private readonly Label status = new Label();
         private readonly ListBox playlist = new ListBox();
+        private readonly Button playYouTube = new Button { Text = "Odsłuchaj w YouTube", AutoSize = true, Enabled = false };
+        private readonly Button playSpotify = new Button { Text = "Odsłuchaj w Spotify", AutoSize = true, Enabled = false };
 
         internal PlaylistWindow()
         {
@@ -529,6 +531,10 @@ internal static class RadioPlaylistChecker
             };
             playlist.KeyDown += NavigatePlaylist;
             playlist.MouseDown += SelectContextRow;
+            playlist.SelectedIndexChanged += delegate
+            {
+                playYouTube.Enabled = playSpotify.Enabled = playlist.SelectedItem is SongRow;
+            };
 
             var menu = new ContextMenuStrip();
             var copy = new ToolStripMenuItem("Kopiuj", null, CopySong);
@@ -542,7 +548,22 @@ internal static class RadioPlaylistChecker
             status.AutoSize = true;
             status.Padding = new Padding(0, 8, 0, 0);
             status.Text = "Wybierz stację, datę i godzinę.";
-            layout.Controls.Add(status, 0, 3);
+            var footer = new FlowLayoutPanel
+            {
+                AutoSize = true, Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false
+            };
+            var playback = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+            playback.Controls.Add(playYouTube);
+            playback.Controls.Add(playSpotify);
+            playYouTube.Click += delegate { OpenPlayback(true); };
+            playSpotify.Click += delegate { OpenPlayback(false); };
+            playYouTube.PreviewKeyDown += PreviewPlaybackKey;
+            playSpotify.PreviewKeyDown += PreviewPlaybackKey;
+            playYouTube.KeyDown += NavigatePlayback;
+            playSpotify.KeyDown += NavigatePlayback;
+            footer.Controls.Add(playback);
+            footer.Controls.Add(status);
+            layout.Controls.Add(footer, 0, 3);
 
             datePicker.ValueChanged += delegate { if (IsBox) UpdateHours(); };
             archiveDates.SelectedIndexChanged += delegate { if (!IsBox) UpdateHours(); };
@@ -767,6 +788,8 @@ internal static class RadioPlaylistChecker
             if (args.KeyCode == Keys.Left || args.KeyCode == Keys.Right)
             {
                 args.SuppressKeyPress = true;
+                if (args.KeyData == Keys.Right && playYouTube.Enabled)
+                    playYouTube.Focus();
                 return;
             }
 
@@ -775,6 +798,68 @@ internal static class RadioPlaylistChecker
 
             playlist.SelectedIndex = 0;
             args.SuppressKeyPress = true;
+        }
+
+        private static void PreviewPlaybackKey(object sender, PreviewKeyDownEventArgs args)
+        {
+            if (args.KeyData == Keys.Left || args.KeyData == Keys.Right ||
+                args.KeyData == Keys.Escape || args.KeyData == Keys.Enter)
+                args.IsInputKey = true;
+        }
+
+        private void NavigatePlayback(object sender, KeyEventArgs args)
+        {
+            switch (args.KeyData)
+            {
+                case Keys.Left:
+                    if (sender == playSpotify)
+                        playYouTube.Focus();
+                    else
+                        playlist.Focus();
+                    break;
+                case Keys.Right:
+                    if (sender == playYouTube)
+                        playSpotify.Focus();
+                    break;
+                case Keys.Escape:
+                    playlist.Focus();
+                    break;
+                case Keys.Enter:
+                    ((Button)sender).PerformClick();
+                    break;
+                default:
+                    return;
+            }
+            args.SuppressKeyPress = true;
+        }
+
+        private static string PlaybackSearchUrl(SongRow song, bool youTube)
+        {
+            string query = Uri.EscapeDataString(song.ToString());
+            return youTube ? "https://www.youtube.com/results?search_query=" + query :
+                "https://open.spotify.com/search/" + query;
+        }
+
+        private void OpenPlayback(bool youTube)
+        {
+            var song = playlist.SelectedItem as SongRow;
+            if (song == null)
+                return;
+
+            try
+            {
+                var start = new System.Diagnostics.ProcessStartInfo(PlaybackSearchUrl(song, youTube))
+                {
+                    UseShellExecute = true
+                };
+                using (System.Diagnostics.Process.Start(start))
+                {
+                }
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                MessageBox.Show(this, "Nie można otworzyć przeglądarki.", Text);
+            }
         }
 
         private void SelectContextRow(object sender, MouseEventArgs args)
