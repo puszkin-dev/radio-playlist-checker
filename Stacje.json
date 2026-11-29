@@ -1,0 +1,1449 @@
+[
+  {
+    "groupName": "Ogólnopolskie",
+    "stations": [
+      {
+        "id": 5,
+        "name": "Antyradio"
+      },
+      {
+        "id": 424,
+        "name": "Bezpieczna Podróż"
+      },
+      {
+        "id": 40,
+        "name": "Chillizet"
+      },
+      {
+        "id": 49,
+        "name": "Czwórka"
+      },
+      {
+        "id": 47,
+        "name": "Dwójka"
+      },
+      {
+        "id": 3,
+        "name": "Eska"
+      },
+      {
+        "id": 10,
+        "name": "Eska Rock"
+      },
+      {
+        "id": 31,
+        "name": "Eska2"
+      },
+      {
+        "id": 46,
+        "name": "Jedynka"
+      },
+      {
+        "id": 539,
+        "name": "KISS FM"
+      },
+      {
+        "id": 51,
+        "name": "Meloradio"
+      },
+      {
+        "id": 65,
+        "name": "MUZO FM"
+      },
+      {
+        "id": 8,
+        "name": "Plus"
+      },
+      {
+        "id": 417,
+        "name": "Polskie Radio Kierowców"
+      },
+      {
+        "id": 6,
+        "name": "RMF Classic"
+      },
+      {
+        "id": 2,
+        "name": "RMF FM"
+      },
+      {
+        "id": 4,
+        "name": "RMF MAXX"
+      },
+      {
+        "id": 48,
+        "name": "Trójka"
+      },
+      {
+        "id": 30,
+        "name": "VOX FM"
+      },
+      {
+        "id": 1,
+        "name": "ZET"
+      },
+      {
+        "id": 9,
+        "name": "Złote Przeboje"
+      }
+    ]
+  },
+  {
+    "groupName": "Lokalne",
+    "stations": [
+      {
+        "id": 32,
+        "name": "90"
+      },
+      {
+        "id": 543,
+        "name": "92,9 Lublin"
+      },
+      {
+        "id": 61,
+        "name": "Afera"
+      },
+      {
+        "id": 104,
+        "name": "Akadera"
+      },
+      {
+        "id": 409,
+        "name": "Alex"
+      },
+      {
+        "id": 448,
+        "name": "Bartoszyce"
+      },
+      {
+        "id": 78,
+        "name": "Białystok"
+      },
+      {
+        "id": 44,
+        "name": "Bielsko"
+      },
+      {
+        "id": 534,
+        "name": "Bydgoszcz FM"
+      },
+      {
+        "id": 29,
+        "name": "Centrum (Kalisz)"
+      },
+      {
+        "id": 410,
+        "name": "Centrum (Lublin)"
+      },
+      {
+        "id": 540,
+        "name": "DEWURADIO"
+      },
+      {
+        "id": 386,
+        "name": "Disco Radio"
+      },
+      {
+        "id": 382,
+        "name": "Doxa"
+      },
+      {
+        "id": 24,
+        "name": "Elka"
+      },
+      {
+        "id": 76,
+        "name": "eM Kielce"
+      },
+      {
+        "id": 16,
+        "name": "Express"
+      },
+      {
+        "id": 19,
+        "name": "FAMA (Kielce)"
+      },
+      {
+        "id": 86,
+        "name": "FAMA (Wołomin)"
+      },
+      {
+        "id": 91,
+        "name": "FAMA (Żyrardów)"
+      },
+      {
+        "id": 420,
+        "name": "FAMKA"
+      },
+      {
+        "id": 399,
+        "name": "Gorzów"
+      },
+      {
+        "id": 20,
+        "name": "GRA Toruń"
+      },
+      {
+        "id": 435,
+        "name": "Imperium"
+      },
+      {
+        "id": 440,
+        "name": "Impuls"
+      },
+      {
+        "id": 57,
+        "name": "Index"
+      },
+      {
+        "id": 428,
+        "name": "Jard"
+      },
+      {
+        "id": 58,
+        "name": "Jura"
+      },
+      {
+        "id": 67,
+        "name": "Kampus"
+      },
+      {
+        "id": 26,
+        "name": "Kaszëbë"
+      },
+      {
+        "id": 447,
+        "name": "Katolickie Radio Zamość"
+      },
+      {
+        "id": 89,
+        "name": "Katowice"
+      },
+      {
+        "id": 100,
+        "name": "Kielce"
+      },
+      {
+        "id": 25,
+        "name": "Kolor"
+      },
+      {
+        "id": 446,
+        "name": "Konin FM"
+      },
+      {
+        "id": 64,
+        "name": "Kraków"
+      },
+      {
+        "id": 452,
+        "name": "Kraków Kultura"
+      },
+      {
+        "id": 52,
+        "name": "KRDP"
+      },
+      {
+        "id": 41,
+        "name": "Leliwa"
+      },
+      {
+        "id": 531,
+        "name": "LPU FM"
+      },
+      {
+        "id": 101,
+        "name": "Lublin"
+      },
+      {
+        "id": 55,
+        "name": "LUZ"
+      },
+      {
+        "id": 62,
+        "name": "Łódź"
+      },
+      {
+        "id": 439,
+        "name": "Malbork"
+      },
+      {
+        "id": 15,
+        "name": "MC Radio"
+      },
+      {
+        "id": 387,
+        "name": "Mega Radio"
+      },
+      {
+        "id": 23,
+        "name": "Muzyczne Radio"
+      },
+      {
+        "id": 414,
+        "name": "Nasze nostalgicznie"
+      },
+      {
+        "id": 96,
+        "name": "Nasze Radio"
+      },
+      {
+        "id": 521,
+        "name": "Niepokalanów"
+      },
+      {
+        "id": 429,
+        "name": "NOTE.radio"
+      },
+      {
+        "id": 388,
+        "name": "Nuta"
+      },
+      {
+        "id": 81,
+        "name": "OFF Radio Kraków"
+      },
+      {
+        "id": 530,
+        "name": "Oko"
+      },
+      {
+        "id": 63,
+        "name": "Olsztyn"
+      },
+      {
+        "id": 425,
+        "name": "Opatów"
+      },
+      {
+        "id": 97,
+        "name": "Opole"
+      },
+      {
+        "id": 418,
+        "name": "Opole 2 Kultura"
+      },
+      {
+        "id": 444,
+        "name": "Ostrowiec"
+      },
+      {
+        "id": 95,
+        "name": "Parada"
+      },
+      {
+        "id": 85,
+        "name": "Piekary"
+      },
+      {
+        "id": 68,
+        "name": "PiK"
+      },
+      {
+        "id": 422,
+        "name": "Plus Legnica"
+      },
+      {
+        "id": 98,
+        "name": "Płock FM"
+      },
+      {
+        "id": 433,
+        "name": "Podlasie"
+      },
+      {
+        "id": 17,
+        "name": "Pogoda"
+      },
+      {
+        "id": 12,
+        "name": "Polskie Radio Londyn"
+      },
+      {
+        "id": 27,
+        "name": "Poznań"
+      },
+      {
+        "id": 22,
+        "name": "Radio eM"
+      },
+      {
+        "id": 45,
+        "name": "RAM"
+      },
+      {
+        "id": 191,
+        "name": "RMF24 Wrocław"
+      },
+      {
+        "id": 384,
+        "name": "Rodzina"
+      },
+      {
+        "id": 21,
+        "name": "RSC"
+      },
+      {
+        "id": 407,
+        "name": "Rzeszów"
+      },
+      {
+        "id": 415,
+        "name": "Sami Swoi Radio"
+      },
+      {
+        "id": 69,
+        "name": "Silesia"
+      },
+      {
+        "id": 93,
+        "name": "Sochaczew"
+      },
+      {
+        "id": 454,
+        "name": "Starogard"
+      },
+      {
+        "id": 75,
+        "name": "STREFA FM"
+      },
+      {
+        "id": 431,
+        "name": "Sudety 24"
+      },
+      {
+        "id": 408,
+        "name": "Super FM"
+      },
+      {
+        "id": 54,
+        "name": "Szczecin"
+      },
+      {
+        "id": 56,
+        "name": "Szczecin Extra"
+      },
+      {
+        "id": 66,
+        "name": "Świnoujście"
+      },
+      {
+        "id": 432,
+        "name": "UWM FM"
+      },
+      {
+        "id": 35,
+        "name": "Vanessa"
+      },
+      {
+        "id": 102,
+        "name": "Via"
+      },
+      {
+        "id": 533,
+        "name": "Warszawa"
+      },
+      {
+        "id": 50,
+        "name": "Weekend FM"
+      },
+      {
+        "id": 395,
+        "name": "Wielkopolska"
+      },
+      {
+        "id": 60,
+        "name": "Wrocław"
+      },
+      {
+        "id": 84,
+        "name": "Wrocław Kultura"
+      },
+      {
+        "id": 398,
+        "name": "Zachód"
+      },
+      {
+        "id": 397,
+        "name": "Zielona Góra"
+      },
+      {
+        "id": 434,
+        "name": "Żuławy"
+      }
+    ]
+  },
+  {
+    "groupName": "Internetowe",
+    "stations": [
+      {
+        "id": 117,
+        "name": "30 lat RMF FM"
+      },
+      {
+        "id": 396,
+        "name": "Baobab"
+      },
+      {
+        "id": 430,
+        "name": "BEST"
+      },
+      {
+        "id": 542,
+        "name": "bounce"
+      },
+      {
+        "id": 445,
+        "name": "Danielka"
+      },
+      {
+        "id": 393,
+        "name": "DiscoParty"
+      },
+      {
+        "id": 437,
+        "name": "InterStacja Club"
+      },
+      {
+        "id": 423,
+        "name": "InterStacja Disco Polo"
+      },
+      {
+        "id": 436,
+        "name": "InterStacja Kanał Główny"
+      },
+      {
+        "id": 438,
+        "name": "InterStacja Oldies"
+      },
+      {
+        "id": 219,
+        "name": "Open FM 100% Hits"
+      },
+      {
+        "id": 229,
+        "name": "Open FM 1001 Hits"
+      },
+      {
+        "id": 230,
+        "name": "Open FM 10s Hits"
+      },
+      {
+        "id": 232,
+        "name": "Open FM 500 Alternative Hits"
+      },
+      {
+        "id": 233,
+        "name": "Open FM 500 Electronic Hits"
+      },
+      {
+        "id": 234,
+        "name": "Open FM 500 Heavy Hits"
+      },
+      {
+        "id": 235,
+        "name": "Open FM 500 Hip-Hop Hits"
+      },
+      {
+        "id": 236,
+        "name": "Open FM 500 Party Hits"
+      },
+      {
+        "id": 238,
+        "name": "Open FM 500 Reggae Hits"
+      },
+      {
+        "id": 237,
+        "name": "Open FM 500 R'n'B Hits"
+      },
+      {
+        "id": 472,
+        "name": "Open FM 80s & 90s"
+      },
+      {
+        "id": 473,
+        "name": "Open FM 80s Chill"
+      },
+      {
+        "id": 240,
+        "name": "Open FM 80s Hits"
+      },
+      {
+        "id": 474,
+        "name": "Open FM 90s Chill"
+      },
+      {
+        "id": 241,
+        "name": "Open FM 90s Hits"
+      },
+      {
+        "id": 476,
+        "name": "Open FM 90s Rock"
+      },
+      {
+        "id": 242,
+        "name": "Open FM Alt Cafe"
+      },
+      {
+        "id": 243,
+        "name": "Open FM Alt Classic"
+      },
+      {
+        "id": 246,
+        "name": "Open FM Alt PL"
+      },
+      {
+        "id": 247,
+        "name": "Open FM American Rock"
+      },
+      {
+        "id": 478,
+        "name": "Open FM Bajki"
+      },
+      {
+        "id": 248,
+        "name": "Open FM Ballady Wszech Czasów"
+      },
+      {
+        "id": 249,
+        "name": "Open FM Beats & Bass"
+      },
+      {
+        "id": 251,
+        "name": "Open FM Biesiada"
+      },
+      {
+        "id": 252,
+        "name": "Open FM Biesiada Śląska"
+      },
+      {
+        "id": 479,
+        "name": "Open FM Chill & Lofi Beats"
+      },
+      {
+        "id": 480,
+        "name": "Open FM Chill Na Cały Dzień"
+      },
+      {
+        "id": 254,
+        "name": "Open FM Chillout"
+      },
+      {
+        "id": 255,
+        "name": "Open FM Ciężkie Brzmienia"
+      },
+      {
+        "id": 256,
+        "name": "Open FM Classic Hits"
+      },
+      {
+        "id": 257,
+        "name": "Open FM Classic Metal"
+      },
+      {
+        "id": 258,
+        "name": "Open FM Classic Party"
+      },
+      {
+        "id": 259,
+        "name": "Open FM Classic Rock"
+      },
+      {
+        "id": 260,
+        "name": "Open FM Crema Cafe"
+      },
+      {
+        "id": 261,
+        "name": "Open FM Dance"
+      },
+      {
+        "id": 263,
+        "name": "Open FM Disco Polo"
+      },
+      {
+        "id": 264,
+        "name": "Open FM Disco Polo Classic"
+      },
+      {
+        "id": 265,
+        "name": "Open FM Disco Polo Nowości 2026"
+      },
+      {
+        "id": 268,
+        "name": "Open FM Dobranoc"
+      },
+      {
+        "id": 269,
+        "name": "Open FM Dobry Wieczór"
+      },
+      {
+        "id": 270,
+        "name": "Open FM Drum'n'Bass"
+      },
+      {
+        "id": 272,
+        "name": "Open FM Dzień Dobry!"
+      },
+      {
+        "id": 532,
+        "name": "Open FM Fajne Radio"
+      },
+      {
+        "id": 276,
+        "name": "Open FM Giganci Rocka"
+      },
+      {
+        "id": 280,
+        "name": "Open FM Happy"
+      },
+      {
+        "id": 281,
+        "name": "Open FM Hip-Hop Freszzz"
+      },
+      {
+        "id": 282,
+        "name": "Open FM Hip-Hop Klasyk"
+      },
+      {
+        "id": 481,
+        "name": "Open FM Hip-Hop Motywacyjny"
+      },
+      {
+        "id": 283,
+        "name": "Open FM Hip-Hop PL"
+      },
+      {
+        "id": 285,
+        "name": "Open FM Hip-Hop Ulica"
+      },
+      {
+        "id": 482,
+        "name": "Open FM Hity Disco Polo"
+      },
+      {
+        "id": 483,
+        "name": "Open FM Hity lat 2000."
+      },
+      {
+        "id": 484,
+        "name": "Open FM Hity lat 70 80 90"
+      },
+      {
+        "id": 485,
+        "name": "Open FM Hity Na Cały Dzień"
+      },
+      {
+        "id": 541,
+        "name": "Open FM Hity Na Topie"
+      },
+      {
+        "id": 290,
+        "name": "Open FM Impreza"
+      },
+      {
+        "id": 291,
+        "name": "Open FM Impreza PL"
+      },
+      {
+        "id": 487,
+        "name": "Open FM Impreza XL"
+      },
+      {
+        "id": 292,
+        "name": "Open FM Italo Disco"
+      },
+      {
+        "id": 488,
+        "name": "Open FM Kocyk"
+      },
+      {
+        "id": 299,
+        "name": "Open FM Kołysanki"
+      },
+      {
+        "id": 298,
+        "name": "Open FM Koncentracja"
+      },
+      {
+        "id": 300,
+        "name": "Open FM Kraina Łagodności"
+      },
+      {
+        "id": 301,
+        "name": "Open FM Ladies Cafe"
+      },
+      {
+        "id": 302,
+        "name": "Open FM Ladies Party"
+      },
+      {
+        "id": 303,
+        "name": "Open FM Latino Hits"
+      },
+      {
+        "id": 489,
+        "name": "Open FM Legendy Bluesa"
+      },
+      {
+        "id": 304,
+        "name": "Open FM Love"
+      },
+      {
+        "id": 490,
+        "name": "Open FM Mistrzowie Gitary"
+      },
+      {
+        "id": 309,
+        "name": "Open FM Muzyka Do Snu"
+      },
+      {
+        "id": 306,
+        "name": "Open FM Muzyka Filmowa"
+      },
+      {
+        "id": 491,
+        "name": "Open FM Na Pełnej!"
+      },
+      {
+        "id": 310,
+        "name": "Open FM Największe Przeboje XX w."
+      },
+      {
+        "id": 275,
+        "name": "Open FM Nowości"
+      },
+      {
+        "id": 494,
+        "name": "Open FM Pełny Odlot"
+      },
+      {
+        "id": 495,
+        "name": "Open FM Piano Chill"
+      },
+      {
+        "id": 313,
+        "name": "Open FM Piosenki dla dzieci"
+      },
+      {
+        "id": 315,
+        "name": "Open FM Po Polsku"
+      },
+      {
+        "id": 316,
+        "name": "Open FM Po Polsku 60s & 70s"
+      },
+      {
+        "id": 317,
+        "name": "Open FM Po Polsku 80s"
+      },
+      {
+        "id": 496,
+        "name": "Open FM Po Polsku 80s & 90s"
+      },
+      {
+        "id": 318,
+        "name": "Open FM Po Polsku 90s"
+      },
+      {
+        "id": 319,
+        "name": "Open FM Polo & Dance"
+      },
+      {
+        "id": 320,
+        "name": "Open FM Polska Rocks!"
+      },
+      {
+        "id": 321,
+        "name": "Open FM Polski Rock"
+      },
+      {
+        "id": 322,
+        "name": "Open FM Polski Rock Classic"
+      },
+      {
+        "id": 323,
+        "name": "Open FM Polskie Ballady"
+      },
+      {
+        "id": 497,
+        "name": "Open FM Polskie Na Cały Dzień"
+      },
+      {
+        "id": 324,
+        "name": "Open FM Polskie Reggae"
+      },
+      {
+        "id": 498,
+        "name": "Open FM Pop Na Cały Dzień"
+      },
+      {
+        "id": 325,
+        "name": "Open FM Pozytywki"
+      },
+      {
+        "id": 326,
+        "name": "Open FM Praca"
+      },
+      {
+        "id": 499,
+        "name": "Open FM Praca 80s & 90s"
+      },
+      {
+        "id": 500,
+        "name": "Open FM Praca Chill"
+      },
+      {
+        "id": 327,
+        "name": "Open FM Praca Rock"
+      },
+      {
+        "id": 502,
+        "name": "Open FM Przeboje Na Cały Dzień"
+      },
+      {
+        "id": 328,
+        "name": "Open FM Punk Rock"
+      },
+      {
+        "id": 503,
+        "name": "Open FM Radiowe Hity"
+      },
+      {
+        "id": 330,
+        "name": "Open FM Relaks"
+      },
+      {
+        "id": 504,
+        "name": "Open FM Relaks Przy Klasyce"
+      },
+      {
+        "id": 331,
+        "name": "Open FM Retro Cafe"
+      },
+      {
+        "id": 332,
+        "name": "Open FM Rock Ballady"
+      },
+      {
+        "id": 505,
+        "name": "Open FM Rock Na Cały Dzień"
+      },
+      {
+        "id": 334,
+        "name": "Open FM Rocks!"
+      },
+      {
+        "id": 506,
+        "name": "Open FM Słońce!"
+      },
+      {
+        "id": 338,
+        "name": "Open FM Smooth Jazz"
+      },
+      {
+        "id": 507,
+        "name": "Open FM Smutno..."
+      },
+      {
+        "id": 508,
+        "name": "Open FM Soul & R'n'B Cafe"
+      },
+      {
+        "id": 509,
+        "name": "Open FM Spokojne Hity"
+      },
+      {
+        "id": 510,
+        "name": "Open FM Spokojne Po Polsku"
+      },
+      {
+        "id": 347,
+        "name": "Open FM Szanty"
+      },
+      {
+        "id": 511,
+        "name": "Open FM Świeże Dźwięki"
+      },
+      {
+        "id": 512,
+        "name": "Open FM Tego Się Słucha"
+      },
+      {
+        "id": 513,
+        "name": "Open FM The Best Of Prog Rock"
+      },
+      {
+        "id": 514,
+        "name": "Open FM To Jest Hip-Hop"
+      },
+      {
+        "id": 515,
+        "name": "Open FM Top 2026 Hits"
+      },
+      {
+        "id": 365,
+        "name": "Open FM Top Wszech Czasow - Rock PL"
+      },
+      {
+        "id": 362,
+        "name": "Open FM Top Wszech Czasów - Hip-Hop PL"
+      },
+      {
+        "id": 363,
+        "name": "Open FM Top Wszech Czasów - Polska"
+      },
+      {
+        "id": 364,
+        "name": "Open FM Top Wszech Czasów - Rock"
+      },
+      {
+        "id": 366,
+        "name": "Open FM Top Wszech Czasów - Świat"
+      },
+      {
+        "id": 367,
+        "name": "Open FM Trance"
+      },
+      {
+        "id": 368,
+        "name": "Open FM Trap PL"
+      },
+      {
+        "id": 370,
+        "name": "Open FM Trening"
+      },
+      {
+        "id": 371,
+        "name": "Open FM Tylko Polskie Przeboje"
+      },
+      {
+        "id": 516,
+        "name": "Open FM Vixa"
+      },
+      {
+        "id": 373,
+        "name": "Open FM W Domu"
+      },
+      {
+        "id": 375,
+        "name": "Open FM We Dwoje"
+      },
+      {
+        "id": 376,
+        "name": "Open FM Weekend Chill"
+      },
+      {
+        "id": 377,
+        "name": "Open FM Weekend Hits"
+      },
+      {
+        "id": 378,
+        "name": "Open FM Wesele"
+      },
+      {
+        "id": 390,
+        "name": "Radio 357"
+      },
+      {
+        "id": 105,
+        "name": "Radio Nowy Świat"
+      },
+      {
+        "id": 443,
+        "name": "Radio1.7"
+      },
+      {
+        "id": 127,
+        "name": "RMF 10s"
+      },
+      {
+        "id": 114,
+        "name": "RMF 2 Pop"
+      },
+      {
+        "id": 126,
+        "name": "RMF 2000"
+      },
+      {
+        "id": 455,
+        "name": "RMF 20s"
+      },
+      {
+        "id": 115,
+        "name": "RMF 3 Pop-Rock"
+      },
+      {
+        "id": 116,
+        "name": "RMF 4 Dance & RNB"
+      },
+      {
+        "id": 107,
+        "name": "RMF 5 Łagodne Przeboje"
+      },
+      {
+        "id": 118,
+        "name": "RMF 50s"
+      },
+      {
+        "id": 119,
+        "name": "RMF 60s"
+      },
+      {
+        "id": 120,
+        "name": "RMF 70s"
+      },
+      {
+        "id": 122,
+        "name": "RMF 80s"
+      },
+      {
+        "id": 123,
+        "name": "RMF 80s disco"
+      },
+      {
+        "id": 124,
+        "name": "RMF 90s"
+      },
+      {
+        "id": 125,
+        "name": "RMF 90s dance"
+      },
+      {
+        "id": 128,
+        "name": "RMF Alternatywa"
+      },
+      {
+        "id": 160,
+        "name": "RMF Ballady"
+      },
+      {
+        "id": 131,
+        "name": "RMF Blues"
+      },
+      {
+        "id": 460,
+        "name": "RMF Cafe"
+      },
+      {
+        "id": 134,
+        "name": "RMF Chillout"
+      },
+      {
+        "id": 136,
+        "name": "RMF Classic Chopin"
+      },
+      {
+        "id": 108,
+        "name": "RMF Classic rock"
+      },
+      {
+        "id": 137,
+        "name": "RMF Club"
+      },
+      {
+        "id": 462,
+        "name": "RMF Crush"
+      },
+      {
+        "id": 11,
+        "name": "RMF Dance"
+      },
+      {
+        "id": 109,
+        "name": "RMF Disco polo"
+      },
+      {
+        "id": 129,
+        "name": "RMF dla dzieci"
+      },
+      {
+        "id": 463,
+        "name": "RMF Euro Hits: Basel 2025"
+      },
+      {
+        "id": 141,
+        "name": "RMF Fitness"
+      },
+      {
+        "id": 142,
+        "name": "RMF Fitness rock"
+      },
+      {
+        "id": 525,
+        "name": "RMF FRESH Dance"
+      },
+      {
+        "id": 527,
+        "name": "RMF FRESH Hip Hop"
+      },
+      {
+        "id": 526,
+        "name": "RMF FRESH Polski Hip Hop"
+      },
+      {
+        "id": 528,
+        "name": "RMF FRESH Polskie"
+      },
+      {
+        "id": 524,
+        "name": "RMF FRESH Pop"
+      },
+      {
+        "id": 145,
+        "name": "RMF GameMusic"
+      },
+      {
+        "id": 146,
+        "name": "RMF Gold"
+      },
+      {
+        "id": 149,
+        "name": "RMF Hard & heavy"
+      },
+      {
+        "id": 150,
+        "name": "RMF Hip hop"
+      },
+      {
+        "id": 151,
+        "name": "RMF Hot new"
+      },
+      {
+        "id": 461,
+        "name": "RMF Jesienny Vibe"
+      },
+      {
+        "id": 165,
+        "name": "RMF Klasyka Polskiego Hip Hopu"
+      },
+      {
+        "id": 184,
+        "name": "RMF Kolędy"
+      },
+      {
+        "id": 470,
+        "name": "RMF Ladies"
+      },
+      {
+        "id": 157,
+        "name": "RMF Latino"
+      },
+      {
+        "id": 468,
+        "name": "RMF Leniwa Niedziela"
+      },
+      {
+        "id": 154,
+        "name": "RMF LOVE"
+      },
+      {
+        "id": 153,
+        "name": "RMF MAXX Hop bęc"
+      },
+      {
+        "id": 90,
+        "name": "RMF Muzyka filmowa"
+      },
+      {
+        "id": 156,
+        "name": "RMF Muzyka klasyczna"
+      },
+      {
+        "id": 158,
+        "name": "RMF Największe polskie przeboje"
+      },
+      {
+        "id": 159,
+        "name": "RMF Niezapomniane melodie"
+      },
+      {
+        "id": 182,
+        "name": "RMF Party"
+      },
+      {
+        "id": 161,
+        "name": "RMF Piosenka filmowa"
+      },
+      {
+        "id": 162,
+        "name": "RMF Piosenka literacka"
+      },
+      {
+        "id": 163,
+        "name": "RMF Pobudka"
+      },
+      {
+        "id": 467,
+        "name": "RMF Polska Alternatywa"
+      },
+      {
+        "id": 164,
+        "name": "RMF Polska prywatka"
+      },
+      {
+        "id": 458,
+        "name": "RMF Polski Hip Hop"
+      },
+      {
+        "id": 166,
+        "name": "RMF Polski rock"
+      },
+      {
+        "id": 113,
+        "name": "RMF Polskie przeboje"
+      },
+      {
+        "id": 167,
+        "name": "RMF Poplista"
+      },
+      {
+        "id": 168,
+        "name": "RMF PRL"
+      },
+      {
+        "id": 169,
+        "name": "RMF Przebój roku"
+      },
+      {
+        "id": 173,
+        "name": "RMF Relaks"
+      },
+      {
+        "id": 174,
+        "name": "RMF Rock"
+      },
+      {
+        "id": 175,
+        "name": "RMF Rock progresywny"
+      },
+      {
+        "id": 464,
+        "name": "RMF Romantic"
+      },
+      {
+        "id": 110,
+        "name": "RMF Słoneczne przeboje"
+      },
+      {
+        "id": 177,
+        "name": "RMF Smooth jazz"
+      },
+      {
+        "id": 179,
+        "name": "RMF Styl"
+      },
+      {
+        "id": 180,
+        "name": "RMF Szanty"
+      },
+      {
+        "id": 183,
+        "name": "RMF Święta"
+      },
+      {
+        "id": 210,
+        "name": "RMF Top 30 święta"
+      },
+      {
+        "id": 465,
+        "name": "RMF True Crime"
+      },
+      {
+        "id": 466,
+        "name": "RMF Vibe"
+      },
+      {
+        "id": 456,
+        "name": "RMF Viral"
+      },
+      {
+        "id": 469,
+        "name": "RMF w Kuchni"
+      },
+      {
+        "id": 106,
+        "name": "RMF w pracy"
+      },
+      {
+        "id": 112,
+        "name": "RMF wakacyjne TOP 100"
+      },
+      {
+        "id": 394,
+        "name": "RMF24.pl"
+      },
+      {
+        "id": 392,
+        "name": "Rockserwis FM"
+      },
+      {
+        "id": 176,
+        "name": "Sizeer FM"
+      },
+      {
+        "id": 412,
+        "name": "SmoothJazz.com.pl Radio"
+      },
+      {
+        "id": 535,
+        "name": "SOK"
+      },
+      {
+        "id": 449,
+        "name": "Śląsk"
+      },
+      {
+        "id": 450,
+        "name": "Śląskie Radio"
+      },
+      {
+        "id": 427,
+        "name": "Vibe FM"
+      },
+      {
+        "id": 451,
+        "name": "Wesołe Ślonzoki"
+      },
+      {
+        "id": 416,
+        "name": "Yanosik"
+      },
+      {
+        "id": 523,
+        "name": "Yanosik '80s"
+      },
+      {
+        "id": 536,
+        "name": "Yanosik '90s"
+      },
+      {
+        "id": 537,
+        "name": "Yanosik Classic"
+      },
+      {
+        "id": 538,
+        "name": "Yanosik Disco Polo"
+      },
+      {
+        "id": 518,
+        "name": "Yanosik EDM"
+      },
+      {
+        "id": 519,
+        "name": "Yanosik Love"
+      },
+      {
+        "id": 522,
+        "name": "Yanosik Road"
+      },
+      {
+        "id": 419,
+        "name": "Yanosik Rock"
+      },
+      {
+        "id": 529,
+        "name": "Yanosik X-MAS"
+      }
+    ]
+  }
+]

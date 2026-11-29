@@ -1,0 +1,114 @@
+[
+  {
+    "name": "Radio Złote Przeboje",
+    "path": "/pl/radiozloteprzeboje/"
+  },
+  {
+    "name": "Radio RMF FM",
+    "path": "/pl/radiormf/"
+  },
+  {
+    "name": "VOX FM",
+    "path": "/pl/voxfm933/"
+  },
+  {
+    "name": "Tok FM",
+    "path": "/pl/tokfm/"
+  },
+  {
+    "name": "Radio Plus",
+    "path": "/pl/plus/"
+  },
+  {
+    "name": "Radio Nowy Świat",
+    "path": "/pl/radionowyswiat/"
+  },
+  {
+    "name": "Radio ZET",
+    "path": "/pl/radiozet/"
+  },
+  {
+    "name": "RadioCmp3.eu - Muzyka Klubowa, Techno, Dance",
+    "path": "/pl/cmp3/"
+  },
+  {
+    "name": "Radio Pogoda",
+    "path": "/pl/radiopogoda/"
+  },
+  {
+    "name": "Polskie Radio - 24",
+    "path": "/pl/pol24/"
+  },
+  {
+    "name": "Radio 357",
+    "path": "/pl/radio357/"
+  },
+  {
+    "name": "Radio Eska",
+    "path": "/pl/radioeska/"
+  },
+  {
+    "name": "Polskie Radio - Jedynka",
+    "path": "/pl/jedynka/"
+  },
+  {
+    "name": "Polskie Radio - Trojka",
+    "path": "/pl/trojka/"
+  },
+  {
+    "name": "Antyradio",
+    "path": "/pl/antyradio94/"
+  },
+  {
+    "name": "Radio RMF MAXXX",
+    "path": "/pl/rmfmaxxxx951/"
+  },
+  {
+    "name": "RadioParty.pl",
+    "path": "/pl/radioparty/"
+  },
+  {
+    "name": "Meloradio",
+    "path": "/pl/meloradio/"
+  },
+  {
+    "name": "Radio Italo4you",
+    "path": "/pl/radioitalo4you/"
+  },
+  {
+    "name": "ESKA2 Warszawa",
+    "path": "/pl/radiowawa/"
+  },
+  {
+    "name": "Radio Open FM - Impreza",
+    "path": "/pl/openfmimpreza/"
+  },
+  {
+    "name": "Radio Silesia",
+    "path": "/pl/radiosilesia/"
+  },
+  {
+    "name": "Radio RMF - Classic",
+    "path": "/pl/rmfclassic/"
+  },
+  {
+    "name": "Radio Kiss FM",
+    "path": "/pl/radiokissfm/"
+  },
+  {
+    "name": "Radio Park",
+    "path": "/pl/939kedzierzynkozle/"
+  },
+  {
+    "name": "BBC Radio 1",
+    "path": "/uk/bbcradio1/"
+  },
+  {
+    "name": "Radio Paradise",
+    "path": "/us/radioparadise/"
+  },
+  {
+    "name": "NRJ",
+    "path": "/fr/nrjfrance/"
+  }
+]
