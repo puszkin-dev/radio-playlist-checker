@@ -440,7 +440,6 @@ internal static class RadioPlaylistChecker
             stations.SelectedItem = odsluchaneCatalog.First(station => station.id == 3);
 
             var boxSelection = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-            box.Controls.Add(boxSelection);
             AddFilter(boxSelection, "Wybierz kraj", boxCountries, 165);
             AddFilter(boxSelection, "Wybierz stację", boxStations, 365);
             boxStations.MaxDropDownItems = 16;
@@ -474,6 +473,7 @@ internal static class RadioPlaylistChecker
                 }
             };
             search.Controls.Add(boxFind);
+            box.Controls.Add(boxSelection);
             var progress = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             progress.Controls.Add(boxCatalogStatus);
             progress.Controls.Add(boxCatalogRetry);
