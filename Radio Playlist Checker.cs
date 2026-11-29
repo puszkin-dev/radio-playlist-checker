@@ -374,7 +374,14 @@ internal static class RadioPlaylistChecker
         private readonly ComboBox stations = new ComboBox();
         private readonly TextBox stationQuery = new TextBox();
         private readonly Station[] odsluchaneCatalog = LoadStations();
+        private readonly ComboBox boxCountries = new ComboBox { DisplayMember = "Value" };
         private readonly ComboBox boxStations = new ComboBox();
+        private readonly Label boxCatalogStatus = new Label { AutoSize = true, Margin = new Padding(0, 5, 8, 0) };
+        private readonly Button boxCatalogRetry = new Button { Text = "Wznów pobieranie", AutoSize = true, Visible = false };
+        private readonly Station[] boxCatalog = LoadBoxCatalog();
+        private readonly HashSet<string> boxPaths = new HashSet<string>(StringComparer.Ordinal);
+        private Station[] boxSearchResults = new Station[0];
+        private int boxCatalogGeneration;
         private readonly TextBox boxQuery = new TextBox();
         private readonly Button boxFind = new Button();
         private bool searchingBox;
@@ -402,7 +409,7 @@ internal static class RadioPlaylistChecker
             BackColor = Color.White;
 
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), RowCount = 4, ColumnCount = 1 };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 165));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 190));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -422,25 +429,20 @@ internal static class RadioPlaylistChecker
 
             var boxSelection = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             box.Controls.Add(boxSelection);
-            AddFilter(boxSelection, "Wybierz stację", boxStations, 410);
-            var browse = new Button { Text = "Katalog krajów", AutoSize = true, Margin = new Padding(0, 24, 0, 0) };
-            browse.Click += delegate
-            {
-                Station station = BrowseBoxCatalog();
-                if (station != null)
-                {
-                    SelectBoxStation(station);
-                    boxStations.Focus();
-                }
-            };
-            boxSelection.Controls.Add(browse);
+            AddFilter(boxSelection, "Wybierz kraj", boxCountries, 165);
+            AddFilter(boxSelection, "Wybierz stację", boxStations, 365);
             boxStations.MaxDropDownItems = 16;
-            boxStations.AutoCompleteSource = AutoCompleteSource.ListItems;
-            boxStations.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
-            boxStations.Sorted = true;
-            Station[] boxCatalog = LoadBoxCatalog();
-            boxStations.Items.AddRange(boxCatalog);
-            boxStations.SelectedItem = boxCatalog.FirstOrDefault(station => station.BoxPath == "/pl/radioeska/");
+
+            Dictionary<string, string> countries;
+            using (var stream = typeof(RadioPlaylistChecker).Assembly.GetManifestResourceStream("BoxCountries.json"))
+            using (var reader = new StreamReader(stream, Encoding.UTF8))
+                countries = new JavaScriptSerializer().Deserialize<Dictionary<string, string>>(reader.ReadToEnd());
+
+            boxCountries.Items.AddRange(countries.OrderBy(item => item.Value, StringComparer.Create(Polish, true))
+                .Cast<object>().ToArray());
+            boxCountries.SelectedItem = new KeyValuePair<string, string>("pl", countries["pl"]);
+            boxCountries.AutoCompleteSource = AutoCompleteSource.ListItems;
+            boxCountries.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
 
             var search = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             box.Controls.Add(search);
@@ -460,6 +462,17 @@ internal static class RadioPlaylistChecker
                 }
             };
             search.Controls.Add(boxFind);
+            var progress = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+            progress.Controls.Add(boxCatalogStatus);
+            progress.Controls.Add(boxCatalogRetry);
+            boxCatalogRetry.Click += delegate
+            {
+                var country = (KeyValuePair<string, string>)boxCountries.SelectedItem;
+                boxCatalogRetry.Visible = false;
+                boxCatalogStatus.Text = "Pobieranie kolejnych stacji…";
+                LoadBoxCountryInBackground(country.Key, boxCatalogGeneration, (int)boxCatalogRetry.Tag);
+            };
+            box.Controls.Add(progress);
             layout.Controls.Add(sources, 0, 0);
 
             var filters = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(0, 0, 0, 10) };
@@ -519,8 +532,11 @@ internal static class RadioPlaylistChecker
                 UpdateChoose();
                 status.Text = IsBox ? "Wybierz lub wyszukaj stację. Archiwum z ostatnich 7 dni, czas stacji." :
                     "Wybierz stację, datę i godzinę.";
+                if (IsBox && boxCatalogGeneration == 0)
+                    SelectBoxCountry();
                 RefreshBoxCalendar();
             };
+            boxCountries.SelectionChangeCommitted += delegate { SelectBoxCountry(); };
             stationQuery.TextChanged += delegate { FilterOdsluchaneStations(); };
             stations.SelectedIndexChanged += delegate { UpdateChoose(); };
             boxStations.SelectedIndexChanged += delegate
@@ -589,13 +605,21 @@ internal static class RadioPlaylistChecker
             playlist.Items.Clear();
             UpdateChoose();
             status.Text = "Szukanie stacji…";
+            int generation = boxCatalogGeneration;
             try
             {
                 Station[] results = await Task.Run(() => SearchBox(query));
-                foreach (Station station in results)
-                    RememberBoxStation(station);
+                if (IsDisposed || !IsBox || generation != boxCatalogGeneration)
+                    return;
                 if (results.Length > 0)
-                    SelectBoxStation(results[0]);
+                {
+                    boxSearchResults = results;
+                    var searchResults = new KeyValuePair<string, string>("", "Wyniki wyszukiwania");
+                    if (!boxCountries.Items.Contains(searchResults))
+                        boxCountries.Items.Insert(0, searchResults);
+                    boxCountries.SelectedItem = searchResults;
+                    SelectBoxCountry();
+                }
                 if (IsBox)
                 {
                     status.Text = results.Length == 0 ? "Brak wyników. Wpisz inną nazwę lub wklej adres stacji." :
@@ -617,127 +641,75 @@ internal static class RadioPlaylistChecker
             }
         }
 
-        private Station RememberBoxStation(Station station)
+        private void SelectBoxCountry()
         {
-            Station previous = boxStations.Items.Cast<Station>().FirstOrDefault(item => item.BoxPath == station.BoxPath);
-            if (previous != null)
-                return previous;
+            int generation = ++boxCatalogGeneration;
+            var country = (KeyValuePair<string, string>)boxCountries.SelectedItem;
+            boxCatalogRetry.Visible = false;
+            boxStations.Items.Clear();
+            boxPaths.Clear();
+            playlist.Items.Clear();
+            status.Text = "Wybierz stację, datę i godzinę.";
+            UpdateChoose();
 
-            boxStations.Items.Add(station);
-            return station;
-        }
-
-        private void SelectBoxStation(Station station)
-        {
-            boxStations.SelectedItem = RememberBoxStation(station);
-        }
-
-        private Station BrowseBoxCatalog()
-        {
-            using (var dialog = new Form())
+            if (country.Key.Length == 0)
             {
-                dialog.Text = "Katalog stacji Online Radio Box";
-                dialog.Font = Font;
-                dialog.StartPosition = FormStartPosition.CenterParent;
-                dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
-                dialog.MinimizeBox = dialog.MaximizeBox = dialog.ShowInTaskbar = false;
-                dialog.AutoSize = true;
-                dialog.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+                AddBoxStations(boxSearchResults);
+                boxCatalogStatus.Text = "Stacje znalezione: " + boxPaths.Count;
+                return;
+            }
 
-                var panel = new FlowLayoutPanel
+            boxCatalogStatus.Text = "Pobieranie stacji…";
+            AddBoxStations(boxCatalog.Where(station => station.BoxPath.StartsWith(
+                "/" + country.Key + "/", StringComparison.Ordinal)));
+            LoadBoxCountryInBackground(country.Key, generation, 0);
+        }
+
+        private void AddBoxStations(IEnumerable<Station> found)
+        {
+            bool chooseFirst = boxStations.SelectedIndex < 0;
+            boxStations.Items.AddRange(found.Where(station => boxPaths.Add(station.BoxPath)).Cast<object>().ToArray());
+            if (chooseFirst && boxStations.Items.Count > 0)
+                boxStations.SelectedIndex = 0;
+        }
+
+        private async void LoadBoxCountryInBackground(string country, int generation, int page)
+        {
+            try
+            {
+                while (!IsDisposed && generation == boxCatalogGeneration)
                 {
-                    AutoSize = true, Padding = new Padding(12), FlowDirection = FlowDirection.TopDown, WrapContents = false
-                };
-                var filters = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-                var countries = new ComboBox { DisplayMember = "Value" };
-                var pages = new ComboBox();
-                var results = new ComboBox { MaxDropDownItems = 16 };
-                AddFilter(filters, "Wybierz kraj", countries, 260);
-                AddFilter(filters, "Wybierz stronę", pages, 108);
-                panel.Controls.Add(filters);
-                AddFilter(panel, "Wybierz stację", results, 400);
-                var message = new Label { AutoSize = true };
-                panel.Controls.Add(message);
-
-                var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-                var use = new Button { Text = "Wybierz stację", AutoSize = true, DialogResult = DialogResult.OK, Enabled = false };
-                var retry = new Button { Text = "Ponów pobieranie", AutoSize = true, Enabled = false };
-                var cancel = new Button { Text = "Anuluj", AutoSize = true, DialogResult = DialogResult.Cancel };
-                buttons.Controls.Add(use);
-                buttons.Controls.Add(retry);
-                buttons.Controls.Add(cancel);
-                panel.Controls.Add(buttons);
-                dialog.Controls.Add(panel);
-                dialog.AcceptButton = use;
-                dialog.CancelButton = cancel;
-
-                Dictionary<string, string> catalog;
-                using (var stream = typeof(RadioPlaylistChecker).Assembly.GetManifestResourceStream("BoxCountries.json"))
-                using (var reader = new StreamReader(stream, Encoding.UTF8))
-                    catalog = new JavaScriptSerializer().Deserialize<Dictionary<string, string>>(reader.ReadToEnd());
-
-                countries.Items.AddRange(catalog.OrderBy(item => item.Value, StringComparer.Create(Polish, true))
-                    .Cast<object>().ToArray());
-                countries.SelectedItem = new KeyValuePair<string, string>("pl", catalog["pl"]);
-                countries.AutoCompleteSource = AutoCompleteSource.ListItems;
-                countries.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
-
-                bool loading = false;
-                EventHandler loadPage = async delegate
-                {
-                    if (loading || countries.SelectedItem == null)
+                    BoxCatalogPage loaded = await Task.Run(() => LoadBoxCountryPage(country, page));
+                    while (!IsDisposed && generation == boxCatalogGeneration && boxStations.DroppedDown)
+                        await Task.Delay(150);
+                    if (IsDisposed || generation != boxCatalogGeneration)
                         return;
-                    loading = true;
-                    int page = Math.Max(0, pages.SelectedIndex);
-                    var country = (KeyValuePair<string, string>)countries.SelectedItem;
-                    countries.Enabled = pages.Enabled = results.Enabled = use.Enabled = retry.Enabled = false;
-                    results.Items.Clear();
-                    message.Text = "Pobieranie listy stacji…";
-                    try
+
+                    AddBoxStations(loaded.Stations);
+                    page++;
+                    if (page >= loaded.PageCount)
                     {
-                        BoxCatalogPage loaded = await Task.Run(() => LoadBoxCountryPage(country.Key, page));
-                        if (dialog.IsDisposed)
-                            return;
-                        pages.Items.Clear();
-                        pages.Items.AddRange(Enumerable.Range(1, loaded.PageCount).Cast<object>().ToArray());
-                        pages.SelectedIndex = page;
-                        results.Items.AddRange(loaded.Stations);
-                        results.SelectedIndex = 0;
-                        use.Enabled = results.Enabled = true;
-                        message.Text = "Strona " + (page + 1) + " z " + loaded.PageCount +
-                            "   •   Stacje na stronie: " + loaded.Stations.Length;
+                        boxCatalogStatus.Text = "Stacje w katalogu: " + boxPaths.Count;
+                        return;
                     }
-                    catch (Exception error)
-                    {
-                        if (!(error is WebException || error is FormatException))
-                            throw;
-                        if (!dialog.IsDisposed)
-                        {
-                            message.Text = "Nie można pobrać listy stacji.";
-                            retry.Enabled = true;
-                        }
-                    }
-                    finally
-                    {
-                        loading = false;
-                        if (!dialog.IsDisposed)
-                        {
-                            countries.Enabled = true;
-                            pages.Enabled = pages.Items.Count > 0;
-                        }
-                    }
-                };
-                dialog.Shown += loadPage;
-                retry.Click += loadPage;
-                pages.SelectionChangeCommitted += loadPage;
-                countries.SelectionChangeCommitted += delegate(object sender, EventArgs args)
+
+                    boxCatalogStatus.Text = "Pobrano " + boxPaths.Count + " stacji • strona " + page + " z " + loaded.PageCount;
+                    await Task.Delay(500);
+                }
+            }
+            catch (Exception error)
+            {
+                if (!(error is WebException || error is FormatException))
+                    throw;
+                if (!IsDisposed && generation == boxCatalogGeneration)
                 {
-                    pages.Items.Clear();
-                    loadPage(sender, args);
-                };
-                return dialog.ShowDialog(this) == DialogResult.OK ? (Station)results.SelectedItem : null;
+                    boxCatalogStatus.Text = "Pobrano " + boxPaths.Count + " stacji. Dalsze wczytywanie przerwane.";
+                    boxCatalogRetry.Tag = page;
+                    boxCatalogRetry.Visible = true;
+                }
             }
         }
+
 
         private static void AddFilter(FlowLayoutPanel filters, string caption, Control input, int width)
         {
