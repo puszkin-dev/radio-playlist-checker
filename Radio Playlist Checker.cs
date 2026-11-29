@@ -102,14 +102,27 @@ internal static class RadioPlaylistChecker
         }
     }
 
-    private static SongRow[] LoadStation(Station station, DateTime date, int hour, PlaylistLog log)
+    private static SongRow[] LoadStation(Station station, DateTime date, int? hour, PlaylistLog log)
     {
         if (station.BoxPath != null)
             return LoadBoxPlaylist(station, date, hour, log);
 
+        if (hour.HasValue)
+            return LoadOdsluchaneRange(station, date, hour.Value, hour.Value + 1, log);
+
+        // The site's search form accepts shorter ranges. Eight hours divides the day without overlap.
+        var day = new List<SongRow>();
+        for (int start = 0; start < 24; start += 8)
+            day.AddRange(LoadOdsluchaneRange(station, date, start, start + 8, log));
+        return day.ToArray();
+    }
+
+    private static SongRow[] LoadOdsluchaneRange(Station station, DateTime date, int startHour, int endHour, PlaylistLog log)
+    {
+
         string url = string.Format(CultureInfo.InvariantCulture,
             "https://www.odsluchane.eu/szukaj.php?r={0}&date={1:dd-MM-yyyy}&time_from={2}&time_to={3}",
-            station.id, date, hour, (hour + 1) % 24);
+            station.id, date, startHour, endHour % 24);
         using (var client = new PlaylistClient())
         {
             string page = log.Download(client, url, "odSluchane.eu playlist");
@@ -117,7 +130,7 @@ internal static class RadioPlaylistChecker
                 throw new FormatException("Unexpected playlist page.");
 
             const string pattern = @"<tr\b[^>]*>\s*<td\b[^>]*>\s*(?<time>\d{1,2}:\d{2}(?::\d{2})?)\s*</td>\s*<td\b[^>]*>\s*<a\b[^>]*class=""title-link""[^>]*>(?<title>.*?)</a>";
-            SongRow[] rows = ParseRows(page, pattern, hour, newestFirst: false);
+            SongRow[] rows = ParseRows(page, pattern, startHour, endHour, newestFirst: false);
             if (rows.Length == 0 && !page.Contains("Brak wyników") && !Regex.IsMatch(page, pattern, RegexOptions.Singleline | RegexOptions.IgnoreCase))
                 throw new FormatException("Playlist response has neither track rows nor a no-results message.");
             return rows;
@@ -238,7 +251,7 @@ internal static class RadioPlaylistChecker
         }
     }
 
-    private static SongRow[] LoadBoxPlaylist(Station station, DateTime date, int hour, PlaylistLog log)
+    private static SongRow[] LoadBoxPlaylist(Station station, DateTime date, int? hour, PlaylistLog log)
     {
         using (var client = new PlaylistClient())
         {
@@ -263,32 +276,33 @@ internal static class RadioPlaylistChecker
             }
 
             const string pattern = @"<span class=""time--schedule"">(?<time>\d{1,2}:\d{2}(?::\d{2})?)</span>\s*</td>\s*<td class=""track_history_item""[^>]*>(?<title>.*?)</td>";
-            return ParseRows(page, pattern, hour, newestFirst: true);
+            return ParseRows(page, pattern, hour ?? 0, hour.HasValue ? hour.Value + 1 : 24, newestFirst: true);
         }
     }
 
-    private static SongRow[] ParseRows(string page, string pattern, int hour, bool newestFirst)
+    private static SongRow[] ParseRows(string page, string pattern, int startHour, int endHour, bool newestFirst)
     {
         var matches = Regex.Matches(page, pattern, RegexOptions.Singleline | RegexOptions.IgnoreCase).Cast<Match>();
         var rows = new List<SongRow>();
         foreach (Match match in newestFirst ? matches.Reverse() : matches)
         {
             string time = match.Groups["time"].Value;
-            if (int.Parse(time.Substring(0, time.IndexOf(':')), CultureInfo.InvariantCulture) != hour)
+            int hour = int.Parse(time.Substring(0, time.IndexOf(':')), CultureInfo.InvariantCulture);
+            if (hour < startHour || hour >= endHour)
                 continue;
 
             string title = PlainText(match.Groups["title"].Value);
             if (title.Length > 0)
                 rows.Add(new SongRow(time.StartsWith("0", StringComparison.Ordinal) ? time.Substring(1) : time, title));
         }
-        return rows.OrderBy(row => row.Time, StringComparer.Ordinal).ToArray();
+        return rows.OrderBy(row => TimeSpan.Parse(row.Time, CultureInfo.InvariantCulture)).ToArray();
     }
 
     private sealed class PlaylistLog
     {
         private readonly StringBuilder lines = new StringBuilder();
 
-        internal PlaylistLog(Station station, DateTime date, int hour)
+        internal PlaylistLog(Station station, DateTime date, int? hour)
         {
             Add("Radio Playlist Checker " + typeof(RadioPlaylistChecker).Assembly.GetName().Version);
             Add("UTC: " + DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
@@ -296,7 +310,8 @@ internal static class RadioPlaylistChecker
             Add("TLS settings: " + ServicePointManager.SecurityProtocol);
             Add("Source: " + (station.BoxPath == null ? "odSluchane.eu" : "Online Radio Box"));
             Add("Station: " + station.ToString().Replace("\r", " ").Replace("\n", " "));
-            Add(string.Format(CultureInfo.InvariantCulture, "Requested date and hour: {0:yyyy-MM-dd} {1:00}:00", date, hour));
+            string range = hour.HasValue ? hour.Value.ToString("00", CultureInfo.InvariantCulture) + ":00" : "whole day";
+            Add(string.Format(CultureInfo.InvariantCulture, "Requested date and hour: {0:yyyy-MM-dd} {1}", date, range));
         }
 
         internal void Add(string line)
@@ -873,15 +888,16 @@ internal static class RadioPlaylistChecker
 
             DateTime now = Now;
             int lastHour = !IsBox && SelectedDate == now.Date ? now.Hour : 23;
-            if (hours.Items.Count == lastHour + 1)
+            if (hours.Items.Count == lastHour + 2)
                 return;
 
             int selected = hours.SelectedIndex;
             hours.BeginUpdate();
             hours.Items.Clear();
+            hours.Items.Add("Cały dzień");
             for (int hour = 0; hour <= lastHour; hour++)
                 hours.Items.Add(string.Format("{0:00}:00 – {1:00}:00", hour, (hour + 1) % 24));
-            hours.SelectedIndex = selected < 0 ? lastHour : Math.Min(selected, lastHour);
+            hours.SelectedIndex = selected < 0 ? lastHour + 1 : Math.Min(selected, lastHour + 1);
             hours.EndUpdate();
         }
 
@@ -889,7 +905,7 @@ internal static class RadioPlaylistChecker
         {
             UpdateHours();
             DateTime date = SelectedDate;
-            int hour = hours.SelectedIndex;
+            int? hour = hours.SelectedIndex == 0 ? (int?)null : hours.SelectedIndex - 1;
             Station station = SelectedStation;
             if (station == null)
                 return;
