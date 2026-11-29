@@ -436,7 +436,12 @@ internal static class RadioPlaylistChecker
             playlist.IntegralHeight = false;
             playlist.HorizontalScrollbar = true;
             playlist.AccessibleName = "Playlista";
-            playlist.KeyDown += SelectFirstRow;
+            playlist.PreviewKeyDown += delegate(object sender, PreviewKeyDownEventArgs args)
+            {
+                if (args.KeyCode == Keys.Left || args.KeyCode == Keys.Right)
+                    args.IsInputKey = true;
+            };
+            playlist.KeyDown += NavigatePlaylist;
             playlist.MouseDown += SelectContextRow;
 
             var menu = new ContextMenuStrip();
@@ -593,8 +598,14 @@ internal static class RadioPlaylistChecker
             filters.Controls.Add(group);
         }
 
-        private void SelectFirstRow(object sender, KeyEventArgs args)
+        private void NavigatePlaylist(object sender, KeyEventArgs args)
         {
+            if (args.KeyCode == Keys.Left || args.KeyCode == Keys.Right)
+            {
+                args.SuppressKeyPress = true;
+                return;
+            }
+
             if (args.KeyData != Keys.Down || playlist.SelectedIndex >= 0 || playlist.Items.Count == 0)
                 return;
 
