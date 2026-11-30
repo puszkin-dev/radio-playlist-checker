@@ -1048,11 +1048,23 @@ internal static class RadioPlaylistChecker
                 emissions.KeyDown += delegate(object sender, KeyEventArgs args)
                 {
                     if (args.KeyData == Keys.Down && emissions.SelectedIndex >= 0 &&
-                        emissions.SelectedIndex == emissions.Items.Count - 1 && more.Visible && more.Enabled)
+                        emissions.SelectedIndex == emissions.Items.Count - 1)
                     {
                         args.SuppressKeyPress = true;
-                        more.Focus();
+                        (more.Visible && more.Enabled ? more : close).Focus();
                     }
+                };
+                PreviewKeyDownEventHandler keepDownInPlace = delegate(object sender, PreviewKeyDownEventArgs args)
+                {
+                    if (args.KeyData == Keys.Down)
+                        args.IsInputKey = true;
+                };
+                more.PreviewKeyDown += keepDownInPlace;
+                close.PreviewKeyDown += keepDownInPlace;
+                close.KeyDown += delegate(object sender, KeyEventArgs args)
+                {
+                    if (args.KeyData == Keys.Down)
+                        args.SuppressKeyPress = true;
                 };
                 more.PreviewKeyDown += delegate(object sender, PreviewKeyDownEventArgs args)
                 {
@@ -1061,7 +1073,12 @@ internal static class RadioPlaylistChecker
                 };
                 more.KeyDown += delegate(object sender, KeyEventArgs args)
                 {
-                    if (args.KeyData == Keys.Up && emissions.Items.Count > 0)
+                    if (args.KeyData == Keys.Down)
+                    {
+                        args.SuppressKeyPress = true;
+                        close.Focus();
+                    }
+                    else if (args.KeyData == Keys.Up && emissions.Items.Count > 0)
                     {
                         args.SuppressKeyPress = true;
                         emissions.SelectedIndex = emissions.Items.Count - 1;
