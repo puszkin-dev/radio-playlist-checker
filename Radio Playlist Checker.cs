@@ -1062,8 +1062,7 @@ internal static class RadioPlaylistChecker
                         emissions.SelectedIndex == emissions.Items.Count - 1)
                     {
                         args.SuppressKeyPress = true;
-                        if (more.Visible && more.Enabled)
-                            more.Focus();
+                        (more.Visible && more.Enabled ? more : close).Focus();
                     }
                 };
                 PreviewKeyDownEventHandler keepDownInPlace = delegate(object sender, PreviewKeyDownEventArgs args)
@@ -1088,6 +1087,7 @@ internal static class RadioPlaylistChecker
                     if (args.KeyData == Keys.Down)
                     {
                         args.SuppressKeyPress = true;
+                        close.Focus();
                     }
                     else if (args.KeyData == Keys.Up && emissions.Items.Count > 0)
                     {
