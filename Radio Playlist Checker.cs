@@ -473,6 +473,8 @@ internal static class RadioPlaylistChecker
         private readonly Button songMore = new Button { Text = "Więcej wyników", AutoSize = true, Visible = false };
         private string activeSongQuery;
         private int nextSongPage;
+        private int songSearchGeneration;
+        private bool searchingSongs;
         private readonly Station[] odsluchaneCatalog = LoadStations();
         private readonly ComboBox boxCountries = new ComboBox { DisplayMember = "Value" };
         private readonly ComboBox boxStations = new ComboBox();
@@ -674,6 +676,8 @@ internal static class RadioPlaylistChecker
             };
             sources.SelectedIndexChanged += delegate
             {
+                songSearchGeneration++;
+                searchingSongs = false;
                 playlist.Items.Clear();
                 songMore.Hide();
                 archiveDateFilter.Visible = !IsBox;
@@ -735,12 +739,16 @@ internal static class RadioPlaylistChecker
 
         private void UpdateChoose()
         {
-            choose.Enabled = sources.Enabled && SelectedStation != null && (!IsBox || (!searchingBox && pendingBoxCalendar != SelectedStation));
+            choose.Enabled = sources.Enabled && SelectedStation != null &&
+                (IsBox ? !searchingBox && pendingBoxCalendar != SelectedStation : !searchingSongs);
             AcceptButton = songQuery.Focused ? songFind : (boxQuery.Focused ? boxFind : choose);
         }
 
         private async void FindSongs(string query, int page)
         {
+            if (searchingSongs || IsBox || !sources.Enabled)
+                return;
+
             if (query.Length < 2)
             {
                 status.Text = "Wpisz co najmniej dwa znaki tytułu lub wykonawcy.";
@@ -748,7 +756,9 @@ internal static class RadioPlaylistChecker
                 return;
             }
 
-            sources.Enabled = choose.Enabled = songMore.Enabled = false;
+            searchingSongs = true;
+            int generation = songSearchGeneration;
+            UpdateChoose();
             if (page == 1)
             {
                 playlist.Items.Clear();
@@ -758,34 +768,35 @@ internal static class RadioPlaylistChecker
             try
             {
                 SongSearchPage result = await Task.Run(() => SearchOdsluchaneSongs(query, page));
-                if (IsDisposed)
+                if (IsDisposed || generation != songSearchGeneration)
                     return;
                 int previousCount = playlist.Items.Count;
                 playlist.Items.AddRange(result.Results);
                 activeSongQuery = query;
                 nextSongPage = page + 1;
-                songMore.Visible = result.HasMore;
                 status.Text = playlist.Items.Count == 0 ? "Nie znaleziono utworów." :
                     "Znalezione utwory: " + playlist.Items.Count + "   •   Enter pokazuje historię emisji, Esc zamyka historię.";
                 if (result.Results.Length > 0)
                 {
-                    playlist.Focus();
                     if (page > 1)
                         playlist.SelectedIndex = previousCount;
+                    if (songQuery.Focused || songFind.Focused || songMore.Focused)
+                        playlist.Focus();
                 }
+                songMore.Visible = result.HasMore;
             }
             catch (Exception error)
             {
                 if (!(error is WebException || error is FormatException))
                     throw;
-                if (!IsDisposed)
+                if (!IsDisposed && generation == songSearchGeneration)
                     status.Text = "Nie udało się pobrać wyników wyszukiwania utworów.";
             }
             finally
             {
-                if (!IsDisposed)
+                if (!IsDisposed && generation == songSearchGeneration)
                 {
-                    sources.Enabled = songMore.Enabled = true;
+                    searchingSongs = false;
                     UpdateChoose();
                 }
             }
