@@ -8,6 +8,8 @@ Pobierz plik EXE z sekcji [Releases](https://github.com/puszkin-dev/radio-playli
 
 Wybierz źródło, stację, datę i godzinę lub pierwszą pozycję **Cały dzień**. W zakładce odSluchane.eu wpisz fragment nazwy w polu **Szukaj stacji po nazwie**, aby zawęzić listę stacji. Datę wybierz strzałkami w górę i w dół. **Home** przechodzi do 1 stycznia 2008 r., a **End** do bieżącego dnia. Po pobraniu playlisty strzałka w dół zaznacza kolejno godzinę emisji i utwór. Na wierszu utworu użyj **Shift+F10 → Kopiuj**, aby skopiować wykonawcę i tytuł. Na wierszu utworu pierwsza strzałka w prawo przechodzi do **Odsłuchaj w YouTube**, a druga do **Odsłuchaj w Spotify**. **Enter** otwiera wyniki wyszukiwania utworu w przeglądarce, a **Esc** wraca do playlisty. W razie błędu można ponowić pobieranie albo zapisać log.
 
+W zakładce odSluchane.eu przed filtrem stacji znajduje się wyszukiwarka utworów. Wpisz tytuł lub wykonawcę i wybierz **Szukaj utworu**. **Enter** na wybranym wyniku otwiera historię emisji w przeglądarce. Przycisk **Więcej wyników** pobiera kolejną stronę.
+
 W zakładce Online Radio Box najpierw znajduje się wyszukiwarka stacji, a pod nią listy kraju i stacji. Aplikacja dopisuje kolejne stacje w tle i pozwala korzystać z już pobranych pozycji. Dostępność playlist zależy od stacji.
 
 Źródła danych to [odSluchane.eu](https://www.odsluchane.eu/) oraz [Online Radio Box](https://onlineradiobox.com/). Dostępność historii zależy od serwisu i stacji.

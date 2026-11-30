@@ -88,17 +88,50 @@ internal static class RadioPlaylistChecker
     private sealed class SongRow
     {
         internal readonly string Time;
+        internal readonly string HistoryUrl;
         private readonly string text;
 
-        internal SongRow(string time, string text)
+        internal SongRow(string time, string text, string historyUrl = null)
         {
             Time = time;
             this.text = text;
+            HistoryUrl = historyUrl;
         }
 
         public override string ToString()
         {
             return text;
+        }
+    }
+
+    private sealed class SongSearchPage
+    {
+        internal SongRow[] Results { get; set; }
+        internal bool HasMore { get; set; }
+    }
+
+    private static SongSearchPage SearchOdsluchaneSongs(string query, int page)
+    {
+        using (var client = new PlaylistClient())
+        {
+            const string origin = "https://www.odsluchane.eu";
+            string url = origin + "/wyszukaj.php?q=" + Uri.EscapeDataString(query) +
+                "&page=" + page.ToString(CultureInfo.InvariantCulture);
+            string html = client.DownloadString(url);
+            const string pattern = @"<a\s+href=""(?:https://www\.odsluchane\.eu)?(?<link>/utwor/\d+/[^""<>\s]+)""\s+class=""title-link""[^>]*>(?<title>.*?)</a>";
+            var results = Regex.Matches(html, pattern, RegexOptions.Singleline | RegexOptions.IgnoreCase).Cast<Match>()
+                .Select(match => new SongRow(null, PlainText(match.Groups["title"].Value),
+                    origin + WebUtility.HtmlDecode(match.Groups["link"].Value)))
+                .Where(song => song.ToString().Length > 0).ToArray();
+            if (results.Length == 0 && !html.Contains("Brak wyników"))
+                throw new FormatException("Unexpected song search response.");
+
+            Match next = Regex.Match(html, @"class=""pagination-next""(?<attributes>[^>]*)>", RegexOptions.IgnoreCase);
+            return new SongSearchPage
+            {
+                Results = results,
+                HasMore = next.Success && !Regex.IsMatch(next.Groups["attributes"].Value, @"\bdisabled\b", RegexOptions.IgnoreCase)
+            };
         }
     }
 
@@ -388,6 +421,11 @@ internal static class RadioPlaylistChecker
         private readonly TabControl sources = new TabControl();
         private readonly ComboBox stations = new ComboBox();
         private readonly TextBox stationQuery = new TextBox();
+        private readonly TextBox songQuery = new TextBox();
+        private readonly Button songFind = new Button { Text = "Szukaj utworu", AutoSize = true, Margin = new Padding(0, 24, 0, 0) };
+        private readonly Button songMore = new Button { Text = "Więcej wyników", AutoSize = true, Visible = false };
+        private string activeSongQuery;
+        private int nextSongPage;
         private readonly Station[] odsluchaneCatalog = LoadStations();
         private readonly ComboBox boxCountries = new ComboBox { DisplayMember = "Value" };
         private readonly ComboBox boxStations = new ComboBox();
@@ -438,7 +476,7 @@ internal static class RadioPlaylistChecker
             BackColor = Color.White;
 
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), RowCount = 4, ColumnCount = 1 };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 190));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 210));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -448,6 +486,13 @@ internal static class RadioPlaylistChecker
             var odsluchane = AddSource("odSluchane.eu");
             var box = AddSource("Online Radio Box");
 
+            var songSearch = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+            AddFilter(songSearch, "Tytuł lub wykonawca utworu", songQuery, 390);
+            songSearch.Controls.Add(songFind);
+            songFind.Click += delegate { FindSongs(songQuery.Text.Trim(), 1); };
+            songQuery.Enter += delegate { AcceptButton = songFind; };
+            songQuery.Leave += delegate { AcceptButton = choose; };
+            odsluchane.Controls.Add(songSearch);
             AddFilter(odsluchane, "Szukaj stacji po nazwie", stationQuery, 410);
             AddFilter(odsluchane, "Wybierz stację", stations, 410);
             stations.MaxDropDownItems = 16;
@@ -528,6 +573,8 @@ internal static class RadioPlaylistChecker
             {
                 if (args.KeyCode == Keys.Left || args.KeyCode == Keys.Right)
                     args.IsInputKey = true;
+                if (args.KeyCode == Keys.Enter && SelectedSongHistory != null)
+                    args.IsInputKey = true;
             };
             playlist.KeyDown += NavigatePlaylist;
             playlist.MouseDown += SelectContextRow;
@@ -555,6 +602,8 @@ internal static class RadioPlaylistChecker
             var playback = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             playback.Controls.Add(playYouTube);
             playback.Controls.Add(playSpotify);
+            playback.Controls.Add(songMore);
+            songMore.Click += delegate { FindSongs(activeSongQuery, nextSongPage); };
             playYouTube.Click += delegate { OpenPlayback(true); };
             playSpotify.Click += delegate { OpenPlayback(false); };
             playYouTube.PreviewKeyDown += PreviewPlaybackKey;
@@ -579,6 +628,7 @@ internal static class RadioPlaylistChecker
             sources.SelectedIndexChanged += delegate
             {
                 playlist.Items.Clear();
+                songMore.Hide();
                 archiveDateFilter.Visible = !IsBox;
                 boxDateFilter.Visible = IsBox;
                 UpdateDateRange();
@@ -639,7 +689,59 @@ internal static class RadioPlaylistChecker
         private void UpdateChoose()
         {
             choose.Enabled = sources.Enabled && SelectedStation != null && (!IsBox || (!searchingBox && pendingBoxCalendar != SelectedStation));
-            AcceptButton = choose;
+            AcceptButton = songQuery.Focused ? songFind : (boxQuery.Focused ? boxFind : choose);
+        }
+
+        private async void FindSongs(string query, int page)
+        {
+            if (query.Length < 2)
+            {
+                status.Text = "Wpisz co najmniej dwa znaki tytułu lub wykonawcy.";
+                songQuery.Focus();
+                return;
+            }
+
+            sources.Enabled = choose.Enabled = songMore.Enabled = false;
+            if (page == 1)
+            {
+                playlist.Items.Clear();
+                songMore.Hide();
+            }
+            status.Text = "Szukanie utworów…";
+            try
+            {
+                SongSearchPage result = await Task.Run(() => SearchOdsluchaneSongs(query, page));
+                if (IsDisposed)
+                    return;
+                int previousCount = playlist.Items.Count;
+                playlist.Items.AddRange(result.Results);
+                activeSongQuery = query;
+                nextSongPage = page + 1;
+                songMore.Visible = result.HasMore;
+                status.Text = playlist.Items.Count == 0 ? "Nie znaleziono utworów." :
+                    "Znalezione utwory: " + playlist.Items.Count + "   •   Enter otwiera historię emisji.";
+                if (result.Results.Length > 0)
+                {
+                    playlist.Focus();
+                    if (page > 1)
+                        playlist.SelectedIndex = previousCount;
+                }
+            }
+            catch (Exception error)
+            {
+                if (!(error is WebException || error is FormatException))
+                    throw;
+                if (!IsDisposed)
+                    status.Text = "Nie udało się pobrać wyników wyszukiwania utworów.";
+            }
+            finally
+            {
+                if (!IsDisposed)
+                {
+                    sources.Enabled = songMore.Enabled = true;
+                    UpdateChoose();
+                }
+            }
         }
 
         private async void FindBoxStations(object sender, EventArgs args)
@@ -785,6 +887,13 @@ internal static class RadioPlaylistChecker
 
         private void NavigatePlaylist(object sender, KeyEventArgs args)
         {
+            if (args.KeyData == Keys.Enter && SelectedSongHistory != null)
+            {
+                args.SuppressKeyPress = true;
+                OpenBrowser(SelectedSongHistory);
+                return;
+            }
+
             if (args.KeyCode == Keys.Left || args.KeyCode == Keys.Right)
             {
                 args.SuppressKeyPress = true;
@@ -843,12 +952,24 @@ internal static class RadioPlaylistChecker
         private void OpenPlayback(bool youTube)
         {
             var song = playlist.SelectedItem as SongRow;
-            if (song == null)
-                return;
+            if (song != null)
+                OpenBrowser(PlaybackSearchUrl(song, youTube));
+        }
 
+        private string SelectedSongHistory
+        {
+            get
+            {
+                var song = playlist.SelectedItem as SongRow;
+                return song == null ? null : song.HistoryUrl;
+            }
+        }
+
+        private void OpenBrowser(string url)
+        {
             try
             {
-                var start = new System.Diagnostics.ProcessStartInfo(PlaybackSearchUrl(song, youTube))
+                var start = new System.Diagnostics.ProcessStartInfo(url)
                 {
                     UseShellExecute = true
                 };
@@ -1000,6 +1121,7 @@ internal static class RadioPlaylistChecker
                 period += " (czas stacji)";
             sources.Enabled = archiveDates.Enabled = datePicker.Enabled = hours.Enabled = choose.Enabled = false;
             playlist.Items.Clear();
+            songMore.Hide();
             bool focusPlaylist = false;
             var log = new PlaylistLog(station, date, hour);
             int attempt = 0;
