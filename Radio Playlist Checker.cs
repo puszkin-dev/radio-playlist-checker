@@ -126,12 +126,59 @@ internal static class RadioPlaylistChecker
             if (results.Length == 0 && !html.Contains("Brak wyników"))
                 throw new FormatException("Unexpected song search response.");
 
-            Match next = Regex.Match(html, @"class=""pagination-next""(?<attributes>[^>]*)>", RegexOptions.IgnoreCase);
             return new SongSearchPage
             {
                 Results = results,
-                HasMore = next.Success && !Regex.IsMatch(next.Groups["attributes"].Value, @"\bdisabled\b", RegexOptions.IgnoreCase)
+                HasMore = HasNextOdsluchanePage(html)
             };
+        }
+    }
+
+    private static bool HasNextOdsluchanePage(string html)
+    {
+        const string pattern = @"<a\b(?=[^>]*\shref\s*=)(?![^>]*\sdisabled(?:\s|=|>))[^>]*\sclass=""[^""]*\bpagination-next\b[^""]*""";
+        return Regex.IsMatch(html, pattern, RegexOptions.IgnoreCase);
+    }
+
+    private sealed class SongHistoryPage
+    {
+        internal string[] Emissions { get; set; }
+        internal bool HasMore { get; set; }
+    }
+
+    private static SongHistoryPage LoadSongHistory(string historyUrl, int page)
+    {
+        using (var client = new PlaylistClient())
+        {
+            var url = new UriBuilder(historyUrl);
+            if (page > 1)
+                url.Query = "page=" + page.ToString(CultureInfo.InvariantCulture);
+            string html = client.DownloadString(url.Uri);
+            Match table = Regex.Match(html,
+                @"<th\b[^>]*>\s*Data / Godzina\s*</th>\s*<th\b[^>]*>\s*Stacja\s*</th>\s*</tr>\s*</thead>\s*<tbody\b[^>]*>(?<body>.*?)</tbody>",
+                RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            if (!table.Success)
+                throw new FormatException("Unexpected song history response.");
+
+            const string rowPattern = @"<tr\b[^>]*>\s*<td\b[^>]*>\s*(?:(?<date>\d{2}-\d{2}-\d{4})\s*</td>|(?<time>\d{1,2}:\d{2}(?::\d{2})?)\s*</td>\s*<td\b[^>]*>(?<station>.*?)</td>)\s*</tr>";
+            var emissions = new List<string>();
+            string date = null;
+            foreach (Match row in Regex.Matches(table.Groups["body"].Value, rowPattern, RegexOptions.Singleline | RegexOptions.IgnoreCase))
+            {
+                if (row.Groups["date"].Success)
+                {
+                    date = row.Groups["date"].Value.Replace('-', '.');
+                    continue;
+                }
+
+                string station = PlainText(row.Groups["station"].Value);
+                if (date != null && station.Length > 0)
+                    emissions.Add(date + ", " + row.Groups["time"].Value + ", " + station);
+            }
+            if (emissions.Count == 0 && !table.Groups["body"].Value.Contains("Brak"))
+                throw new FormatException("Song history has no recognizable entries.");
+
+            return new SongHistoryPage { Emissions = emissions.ToArray(), HasMore = HasNextOdsluchanePage(html) };
         }
     }
 
@@ -719,7 +766,7 @@ internal static class RadioPlaylistChecker
                 nextSongPage = page + 1;
                 songMore.Visible = result.HasMore;
                 status.Text = playlist.Items.Count == 0 ? "Nie znaleziono utworów." :
-                    "Znalezione utwory: " + playlist.Items.Count + "   •   Enter otwiera historię emisji.";
+                    "Znalezione utwory: " + playlist.Items.Count + "   •   Enter pokazuje historię emisji, Esc zamyka historię.";
                 if (result.Results.Length > 0)
                 {
                     playlist.Focus();
@@ -890,7 +937,7 @@ internal static class RadioPlaylistChecker
             if (args.KeyData == Keys.Enter && SelectedSongHistory != null)
             {
                 args.SuppressKeyPress = true;
-                OpenBrowser(SelectedSongHistory);
+                ShowSongHistory((SongRow)playlist.SelectedItem);
                 return;
             }
 
@@ -963,6 +1010,87 @@ internal static class RadioPlaylistChecker
                 var song = playlist.SelectedItem as SongRow;
                 return song == null ? null : song.HistoryUrl;
             }
+        }
+
+        private void ShowSongHistory(SongRow song)
+        {
+            using (var dialog = new Form())
+            {
+                dialog.Text = "Historia emisji — " + song;
+                dialog.Font = Font;
+                dialog.AutoScaleMode = AutoScaleMode.Font;
+                dialog.StartPosition = FormStartPosition.CenterParent;
+                dialog.ClientSize = new Size(660, 400);
+                dialog.MinimumSize = new Size(420, 240);
+                dialog.ShowInTaskbar = false;
+                dialog.MinimizeBox = false;
+
+                var content = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(12), ColumnCount = 1, RowCount = 3 };
+                content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+                content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                var message = new Label { Text = "Pobieranie historii emisji…", AutoSize = true };
+                var emissions = new ListBox
+                {
+                    Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true, AccessibleName = "Historia emisji"
+                };
+                var actions = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+                var more = new Button { Text = "Więcej emisji", AutoSize = true, Visible = false };
+                var close = new Button { Text = "Wróć do wyników", AutoSize = true, DialogResult = DialogResult.Cancel };
+                actions.Controls.Add(more);
+                actions.Controls.Add(close);
+                content.Controls.Add(message, 0, 0);
+                content.Controls.Add(emissions, 0, 1);
+                content.Controls.Add(actions, 0, 2);
+                dialog.Controls.Add(content);
+                dialog.CancelButton = close;
+
+                int page = 1;
+                EventHandler load = async delegate
+                {
+                    more.Enabled = false;
+                    message.Text = "Pobieranie historii emisji…";
+                    try
+                    {
+                        SongHistoryPage result = await Task.Run(() => LoadSongHistory(song.HistoryUrl, page));
+                        if (dialog.IsDisposed)
+                            return;
+                        int firstNew = emissions.Items.Count;
+                        emissions.Items.AddRange(result.Emissions);
+                        page++;
+                        more.Text = "Więcej emisji";
+                        more.Visible = result.HasMore;
+                        message.Text = emissions.Items.Count == 0 ? "Brak emisji w historii." :
+                            "Wyświetlone emisje: " + emissions.Items.Count;
+                        if (result.Emissions.Length > 0)
+                        {
+                            emissions.SelectedIndex = firstNew;
+                            emissions.Focus();
+                        }
+                    }
+                    catch (Exception error)
+                    {
+                        if (!(error is WebException || error is FormatException))
+                            throw;
+                        if (!dialog.IsDisposed)
+                        {
+                            message.Text = "Nie udało się pobrać historii emisji.";
+                            more.Text = "Spróbuj ponownie";
+                            more.Visible = more.Enabled = true;
+                            more.Focus();
+                        }
+                    }
+                    finally
+                    {
+                        if (!dialog.IsDisposed)
+                            more.Enabled = true;
+                    }
+                };
+                dialog.Shown += load;
+                more.Click += load;
+                dialog.ShowDialog(this);
+            }
+            playlist.Focus();
         }
 
         private void OpenBrowser(string url)
