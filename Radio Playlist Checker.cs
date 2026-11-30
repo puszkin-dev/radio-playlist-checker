@@ -1045,6 +1045,35 @@ internal static class RadioPlaylistChecker
                 dialog.Controls.Add(content);
                 dialog.CancelButton = close;
 
+                emissions.KeyDown += delegate(object sender, KeyEventArgs args)
+                {
+                    if (args.KeyData == Keys.Down && emissions.SelectedIndex >= 0 &&
+                        emissions.SelectedIndex == emissions.Items.Count - 1 && more.Visible && more.Enabled)
+                    {
+                        args.SuppressKeyPress = true;
+                        more.Focus();
+                    }
+                };
+                more.PreviewKeyDown += delegate(object sender, PreviewKeyDownEventArgs args)
+                {
+                    if (args.KeyData == Keys.Up || args.KeyData == Keys.Enter)
+                        args.IsInputKey = true;
+                };
+                more.KeyDown += delegate(object sender, KeyEventArgs args)
+                {
+                    if (args.KeyData == Keys.Up && emissions.Items.Count > 0)
+                    {
+                        args.SuppressKeyPress = true;
+                        emissions.SelectedIndex = emissions.Items.Count - 1;
+                        emissions.Focus();
+                    }
+                    else if (args.KeyData == Keys.Enter)
+                    {
+                        args.SuppressKeyPress = true;
+                        more.PerformClick();
+                    }
+                };
+
                 int page = 1;
                 EventHandler load = async delegate
                 {
@@ -1062,6 +1091,10 @@ internal static class RadioPlaylistChecker
                         more.Visible = result.HasMore;
                         message.Text = emissions.Items.Count == 0 ? "Brak emisji w historii." :
                             "Wyświetlone emisje: " + emissions.Items.Count;
+                        emissions.AccessibleDescription = result.HasMore ?
+                            "Po ostatniej emisji strzałka w dół przechodzi do przycisku Więcej emisji." : null;
+                        if (result.HasMore)
+                            message.Text += "   •   Po ostatnim wpisie naciśnij strzałkę w dół.";
                         if (result.Emissions.Length > 0)
                         {
                             emissions.SelectedIndex = firstNew;
