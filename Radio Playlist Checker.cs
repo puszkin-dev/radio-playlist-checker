@@ -104,6 +104,79 @@ internal static class RadioPlaylistChecker
         }
     }
 
+    private sealed class PlaylistExport
+    {
+        private readonly string station;
+        private readonly string source;
+        private readonly string date;
+        private readonly string range;
+        private readonly SongRow[] tracks;
+
+        internal PlaylistExport(Station station, DateTime date, string range, SongRow[] tracks)
+        {
+            this.station = station.name;
+            source = station.BoxPath == null ? "odSluchane.eu" : "Online Radio Box";
+            this.date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            this.range = range;
+            this.tracks = tracks;
+        }
+
+        internal string FileName { get { return "Playlista-" + date; } }
+
+        internal void Save(string path, int filterIndex)
+        {
+            switch (Path.GetExtension(path).ToLowerInvariant())
+            {
+                case ".txt": filterIndex = 1; break;
+                case ".csv": filterIndex = 2; break;
+                case ".json": filterIndex = 3; break;
+            }
+
+            string contents;
+            if (filterIndex == 3)
+            {
+                contents = new JavaScriptSerializer().Serialize(new
+                {
+                    stacja = station, zrodlo = source, data = date, zakres = range,
+                    utwory = tracks.Select(track => new { godzina = track.Time, utwor = track.ToString() }).ToArray()
+                });
+            }
+            else
+            {
+                var output = new StringBuilder();
+                if (filterIndex == 2)
+                {
+                    output.AppendLine("Stacja,Źródło,Data,Zakres,Godzina,Utwór");
+                    string prefix = string.Join(",", new[] { station, source, date, range }.Select(CsvCell));
+                    if (tracks.Length == 0)
+                        output.AppendLine(prefix + ",,");
+                    foreach (SongRow track in tracks)
+                        output.AppendLine(prefix + "," + CsvCell(track.Time) + "," + CsvCell(track.ToString()));
+                }
+                else
+                {
+                    output.AppendLine("Stacja: " + station);
+                    output.AppendLine("Źródło: " + source);
+                    output.AppendLine("Data: " + date);
+                    output.AppendLine("Zakres: " + range);
+                    output.AppendLine();
+                    if (tracks.Length == 0)
+                        output.AppendLine("Brak utworów.");
+                    foreach (SongRow track in tracks)
+                        output.AppendLine(track.Time + ": " + track);
+                }
+                contents = output.ToString();
+            }
+
+            File.WriteAllText(path, contents, new UTF8Encoding(filterIndex != 3));
+        }
+
+        private static string CsvCell(string value)
+        {
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+    }
+
     private sealed class SongSearchPage
     {
         internal SongRow[] Results { get; set; }
@@ -513,6 +586,8 @@ internal static class RadioPlaylistChecker
         private readonly ListBox playlist = new ListBox();
         private readonly Button playYouTube = new Button { Text = "Odsłuchaj w YouTube", AutoSize = true, Enabled = false };
         private readonly Button playSpotify = new Button { Text = "Odsłuchaj w Spotify", AutoSize = true, Enabled = false };
+        private readonly Button savePlaylist = new Button { Text = "Zapisz playlistę", AutoSize = true, Enabled = false };
+        private PlaylistExport displayedPlaylist;
 
         internal PlaylistWindow()
         {
@@ -652,6 +727,8 @@ internal static class RadioPlaylistChecker
             playback.Controls.Add(playYouTube);
             playback.Controls.Add(playSpotify);
             playback.Controls.Add(songMore);
+            playback.Controls.Add(savePlaylist);
+            savePlaylist.Click += SaveDisplayedPlaylist;
             songMore.Click += delegate { FindSongs(activeSongQuery, nextSongPage); };
             playYouTube.Click += delegate { OpenPlayback(true); };
             playSpotify.Click += delegate { OpenPlayback(false); };
@@ -678,7 +755,7 @@ internal static class RadioPlaylistChecker
             {
                 songSearchGeneration++;
                 searchingSongs = false;
-                playlist.Items.Clear();
+                ClearDisplayedPlaylist();
                 songMore.Hide();
                 archiveDateFilter.Visible = !IsBox;
                 boxDateFilter.Visible = IsBox;
@@ -761,7 +838,7 @@ internal static class RadioPlaylistChecker
             UpdateChoose();
             if (page == 1)
             {
-                playlist.Items.Clear();
+                ClearDisplayedPlaylist();
                 songMore.Hide();
             }
             status.Text = "Szukanie utworów…";
@@ -815,7 +892,7 @@ internal static class RadioPlaylistChecker
             searchingBox = true;
             boxFind.Enabled = false;
 
-            playlist.Items.Clear();
+            ClearDisplayedPlaylist();
             UpdateChoose();
             status.Text = "Szukanie stacji…";
             int generation = boxCatalogGeneration;
@@ -861,7 +938,7 @@ internal static class RadioPlaylistChecker
             boxCatalogRetry.Visible = false;
             boxStations.Items.Clear();
             boxPaths.Clear();
-            playlist.Items.Clear();
+            ClearDisplayedPlaylist();
             status.Text = "Wybierz stację, datę i godzinę.";
             UpdateChoose();
 
@@ -1305,11 +1382,12 @@ internal static class RadioPlaylistChecker
             if (station == null)
                 return;
 
-            string period = date.ToString("d MMMM yyyy", Polish) + ", " + hours.SelectedItem;
+            string range = (string)hours.SelectedItem;
             if (IsBox)
-                period += " (czas stacji)";
+                range += " (czas stacji)";
+            string period = date.ToString("d MMMM yyyy", Polish) + ", " + range;
             sources.Enabled = archiveDates.Enabled = datePicker.Enabled = hours.Enabled = choose.Enabled = false;
-            playlist.Items.Clear();
+            ClearDisplayedPlaylist();
             songMore.Hide();
             bool focusPlaylist = false;
             var log = new PlaylistLog(station, date, hour);
@@ -1341,6 +1419,8 @@ internal static class RadioPlaylistChecker
                         playlist.Items.Add(track.Time);
                         playlist.Items.Add(track);
                     }
+                    displayedPlaylist = new PlaylistExport(station, date, range, tracks);
+                    savePlaylist.Enabled = true;
                     status.Text = period + (tracks.Length == 0 ? "   •   Brak utworów" :
                         "   •   Liczba utworów: " + tracks.Length);
                     focusPlaylist = tracks.Length > 0;
@@ -1357,6 +1437,44 @@ internal static class RadioPlaylistChecker
                 playlist.Focus();
             else
                 choose.Focus();
+        }
+
+        private void ClearDisplayedPlaylist()
+        {
+            displayedPlaylist = null;
+            savePlaylist.Enabled = false;
+            playlist.Items.Clear();
+        }
+
+        private void SaveDisplayedPlaylist(object sender, EventArgs args)
+        {
+            PlaylistExport export = displayedPlaylist;
+            if (export == null)
+                return;
+
+            using (var picker = new SaveFileDialog())
+            {
+                picker.Title = "Zapisz playlistę";
+                picker.Filter = "Plik tekstowy (*.txt)|*.txt|Plik CSV (*.csv)|*.csv|Plik JSON (*.json)|*.json";
+                picker.FileName = export.FileName;
+                picker.AddExtension = true;
+                picker.RestoreDirectory = true;
+                if (picker.ShowDialog(this) != DialogResult.OK)
+                    return;
+
+                try
+                {
+                    export.Save(picker.FileName, picker.FilterIndex);
+                    MessageBox.Show(this, "Playlista została zapisana.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception error)
+                {
+                    if (!(error is IOException || error is UnauthorizedAccessException))
+                        throw;
+                    MessageBox.Show(this, "Nie można zapisać playlisty w tym miejscu. Wybierz inny folder.",
+                        Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
         }
 
         private bool RetryPlaylist(PlaylistLog log)
