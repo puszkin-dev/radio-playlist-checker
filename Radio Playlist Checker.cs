@@ -121,7 +121,16 @@ internal static class RadioPlaylistChecker
             this.tracks = tracks;
         }
 
-        internal string FileName { get { return "Playlista-" + date; } }
+        internal string FileName
+        {
+            get
+            {
+                char[] invalidChars = Path.GetInvalidFileNameChars();
+                string stationName = new string(station.Select(character =>
+                    invalidChars.Contains(character) ? '-' : character).ToArray()).Trim();
+                return stationName + " - " + date;
+            }
+        }
 
         internal void Save(string path, int filterIndex)
         {
@@ -598,7 +607,7 @@ internal static class RadioPlaylistChecker
         private readonly ListBox playlist = new ListBox();
         private readonly Button playYouTube = new Button { Text = "Odsłuchaj w YouTube", AutoSize = true, Enabled = false };
         private readonly Button playSpotify = new Button { Text = "Odsłuchaj w Spotify", AutoSize = true, Enabled = false };
-        private readonly Button savePlaylist = new Button { Text = "Zapisz playlistę", AutoSize = true, Enabled = false };
+        private readonly Button savePlaylist = new Button { Text = "Zapisz playlistę do pliku", AutoSize = true, Enabled = false };
         private PlaylistExport displayedPlaylist;
 
         internal PlaylistWindow()
@@ -1458,6 +1467,16 @@ internal static class RadioPlaylistChecker
             playlist.Items.Clear();
         }
 
+        protected override bool ProcessCmdKey(ref Message message, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.S) && savePlaylist.Enabled)
+            {
+                savePlaylist.PerformClick();
+                return true;
+            }
+            return base.ProcessCmdKey(ref message, keyData);
+        }
+
         private void SaveDisplayedPlaylist(object sender, EventArgs args)
         {
             PlaylistExport export = displayedPlaylist;
@@ -1466,7 +1485,7 @@ internal static class RadioPlaylistChecker
 
             using (var picker = new SaveFileDialog())
             {
-                picker.Title = "Zapisz playlistę";
+                picker.Title = savePlaylist.Text;
                 picker.Filter = "Plik tekstowy (*.txt)|*.txt|Plik CSV (*.csv)|*.csv|Plik JSON (*.json)|*.json";
                 picker.FileName = export.FileName;
                 picker.AddExtension = true;
