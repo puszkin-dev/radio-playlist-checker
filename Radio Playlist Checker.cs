@@ -110,14 +110,16 @@ internal static class RadioPlaylistChecker
         private readonly string source;
         private readonly string date;
         private readonly string range;
+        private readonly int? hour;
         private readonly SongRow[] tracks;
 
-        internal PlaylistExport(Station station, DateTime date, string range, SongRow[] tracks)
+        internal PlaylistExport(Station station, DateTime date, string range, int? hour, SongRow[] tracks)
         {
             this.station = station.name;
             source = station.BoxPath == null ? "odSluchane.eu" : "Online Radio Box";
             this.date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             this.range = range;
+            this.hour = hour;
             this.tracks = tracks;
         }
 
@@ -128,7 +130,11 @@ internal static class RadioPlaylistChecker
                 char[] invalidChars = Path.GetInvalidFileNameChars();
                 string stationName = new string(station.Select(character =>
                     invalidChars.Contains(character) ? '-' : character).ToArray()).Trim();
-                return stationName + " - " + date;
+                string fileName = stationName + " - " + date;
+                if (hour.HasValue)
+                    fileName += string.Format(CultureInfo.InvariantCulture,
+                        " - {0:00}-00 do {1:00}-00", hour.Value, (hour.Value + 1) % 24);
+                return fileName;
             }
         }
 
@@ -607,7 +613,7 @@ internal static class RadioPlaylistChecker
         private readonly ListBox playlist = new ListBox();
         private readonly Button playYouTube = new Button { Text = "Odsłuchaj w YouTube", AutoSize = true, Enabled = false };
         private readonly Button playSpotify = new Button { Text = "Odsłuchaj w Spotify", AutoSize = true, Enabled = false };
-        private readonly Button savePlaylist = new Button { Text = "Zapisz playlistę do pliku", AutoSize = true, Enabled = false };
+        private readonly Button savePlaylist = new Button { Text = "Zapisz playlistę do pliku (Ctrl+S)", AutoSize = true, Enabled = false };
         private PlaylistExport displayedPlaylist;
 
         internal PlaylistWindow()
@@ -1440,7 +1446,7 @@ internal static class RadioPlaylistChecker
                         playlist.Items.Add(track.Time);
                         playlist.Items.Add(track);
                     }
-                    displayedPlaylist = new PlaylistExport(station, date, range, tracks);
+                    displayedPlaylist = new PlaylistExport(station, date, range, hour, tracks);
                     savePlaylist.Enabled = true;
                     status.Text = period + (tracks.Length == 0 ? "   •   Brak utworów" :
                         "   •   Liczba utworów: " + tracks.Length);
@@ -1485,7 +1491,7 @@ internal static class RadioPlaylistChecker
 
             using (var picker = new SaveFileDialog())
             {
-                picker.Title = savePlaylist.Text;
+                picker.Title = "Zapisz playlistę do pliku";
                 picker.Filter = "Plik tekstowy (*.txt)|*.txt|Plik CSV (*.csv)|*.csv|Plik JSON (*.json)|*.json";
                 picker.FileName = export.FileName;
                 picker.AddExtension = true;
