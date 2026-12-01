@@ -133,7 +133,7 @@ internal static class RadioPlaylistChecker
                 string fileName = stationName + " - " + date;
                 if (hour.HasValue)
                     fileName += string.Format(CultureInfo.InvariantCulture,
-                        " - {0:00}-00 do {1:00}-00", hour.Value, (hour.Value + 1) % 24);
+                        " - {0:00}-00", hour.Value);
                 return fileName;
             }
         }
