@@ -135,11 +135,23 @@ internal static class RadioPlaylistChecker
             string contents;
             if (filterIndex == 3)
             {
-                contents = new JavaScriptSerializer().Serialize(new
+                var serializer = new JavaScriptSerializer();
+                var output = new StringBuilder();
+                output.AppendLine("{");
+                output.AppendLine("  \"stacja\": " + serializer.Serialize(station) + ",");
+                output.AppendLine("  \"zrodlo\": " + serializer.Serialize(source) + ",");
+                output.AppendLine("  \"data\": " + serializer.Serialize(date) + ",");
+                output.AppendLine("  \"zakres\": " + serializer.Serialize(range) + ",");
+                output.AppendLine("  \"utwory\": [");
+                for (int i = 0; i < tracks.Length; i++)
                 {
-                    stacja = station, zrodlo = source, data = date, zakres = range,
-                    utwory = tracks.Select(track => new { godzina = track.Time, utwor = track.ToString() }).ToArray()
-                });
+                    SongRow track = tracks[i];
+                    output.Append("    ").Append(serializer.Serialize(new { godzina = track.Time, utwor = track.ToString() }));
+                    output.AppendLine(i < tracks.Length - 1 ? "," : "");
+                }
+                output.AppendLine("  ]");
+                output.AppendLine("}");
+                contents = output.ToString();
             }
             else
             {
