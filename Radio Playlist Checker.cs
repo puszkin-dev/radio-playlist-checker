@@ -804,6 +804,7 @@ internal static class RadioPlaylistChecker
 
             datePicker.ValueChanged += delegate { if (IsBox) UpdateHours(); };
             archiveDates.SelectedIndexChanged += delegate { if (!IsBox) UpdateHours(); };
+            archiveDates.KeyDown += NavigateArchiveDate;
             UpdateDateRange();
             Activated += delegate
             {
@@ -1552,6 +1553,48 @@ internal static class RadioPlaylistChecker
             }
             archiveDates.SelectedIndex = newestSelected ? count - 1 : Math.Min(previousIndex, count - 1);
             archiveDates.EndUpdate();
+        }
+
+        private void NavigateArchiveDate(object sender, KeyEventArgs args)
+        {
+            if (archiveDates.SelectedIndex < 0)
+                return;
+
+            DateTime selected = (DateTime)archiveDates.SelectedItem;
+            DateTime target;
+            switch (args.KeyData)
+            {
+                case Keys.Left:
+                    target = selected.AddMonths(-1);
+                    break;
+                case Keys.Right:
+                    target = selected.AddMonths(1);
+                    break;
+                case Keys.Alt | Keys.Left:
+                    target = selected.AddYears(-1);
+                    break;
+                case Keys.Alt | Keys.Right:
+                    target = selected.AddYears(1);
+                    break;
+                case Keys.PageUp:
+                    target = selected.AddDays(-14);
+                    break;
+                case Keys.PageDown:
+                    target = selected.AddDays(14);
+                    break;
+                default:
+                    return;
+            }
+
+            DateTime last = (DateTime)archiveDates.Items[archiveDates.Items.Count - 1];
+            if (target < ArchiveStart)
+                target = ArchiveStart;
+            else if (target > last)
+                target = last;
+            archiveDates.SelectedIndex = (target - ArchiveStart).Days;
+            ((Control.ControlAccessibleObject)archiveDates.AccessibilityObject)
+                .NotifyClients(AccessibleEvents.ValueChange);
+            args.SuppressKeyPress = true;
         }
 
         private void UpdateHours()
