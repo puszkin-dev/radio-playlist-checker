@@ -590,9 +590,10 @@ internal static class RadioPlaylistChecker
         private Station pendingBoxCalendar;
 
         private bool IsBox { get { return sources.SelectedIndex == 1; } }
+        private bool IsSongSearch { get { return sources.SelectedIndex == 2; } }
         private Station SelectedStation
         {
-            get { return (Station)(IsBox ? boxStations.SelectedItem : stations.SelectedItem); }
+            get { return IsSongSearch ? null : (Station)(IsBox ? boxStations.SelectedItem : stations.SelectedItem); }
         }
         private static readonly DateTime ArchiveStart = new DateTime(2008, 1, 1);
         private readonly ComboBox archiveDates = new ComboBox
@@ -636,14 +637,23 @@ internal static class RadioPlaylistChecker
             sources.Dock = DockStyle.Fill;
             var odsluchane = AddSource("odSluchane.eu");
             var box = AddSource("Online Radio Box");
+            var songs = AddSource("Wyszukiwarka utworów (Odsluchane.eu)");
 
             var songSearch = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             AddFilter(songSearch, "Tytuł lub wykonawca utworu", songQuery, 390);
             songSearch.Controls.Add(songFind);
             songFind.Click += delegate { FindSongs(songQuery.Text.Trim(), 1); };
             songQuery.Enter += delegate { AcceptButton = songFind; };
-            songQuery.Leave += delegate { AcceptButton = choose; };
-            odsluchane.Controls.Add(songSearch);
+            songQuery.Leave += delegate { AcceptButton = IsSongSearch ? null : choose; };
+            songQuery.KeyDown += delegate(object sender, KeyEventArgs args)
+            {
+                if (args.KeyData == Keys.Enter && !searchingSongs)
+                {
+                    args.SuppressKeyPress = true;
+                    FindSongs(songQuery.Text.Trim(), 1);
+                }
+            };
+            songs.Controls.Add(songSearch);
             AddFilter(odsluchane, "Szukaj stacji po nazwie", stationQuery, 410);
             AddFilter(odsluchane, "Wybierz stację", stations, 410);
             stations.MaxDropDownItems = 16;
@@ -784,8 +794,16 @@ internal static class RadioPlaylistChecker
                 searchingSongs = false;
                 ClearDisplayedPlaylist();
                 songMore.Hide();
-                archiveDateFilter.Visible = !IsBox;
+                filters.Visible = !IsSongSearch;
+                archiveDateFilter.Visible = !IsBox && !IsSongSearch;
                 boxDateFilter.Visible = IsBox;
+                playlist.AccessibleName = IsSongSearch ? "Wyniki wyszukiwania" : "Playlista";
+                if (IsSongSearch)
+                {
+                    UpdateChoose();
+                    status.Text = "Wpisz tytuł lub wykonawcę utworu.";
+                    return;
+                }
                 UpdateDateRange();
                 UpdateChoose();
                 status.Text = IsBox ? "Wybierz lub wyszukaj stację. Archiwum z ostatnich 7 dni, czas stacji." :
@@ -843,6 +861,13 @@ internal static class RadioPlaylistChecker
 
         private void UpdateChoose()
         {
+            if (IsSongSearch)
+            {
+                choose.Enabled = false;
+                AcceptButton = songQuery.Focused ? songFind : null;
+                return;
+            }
+
             choose.Enabled = sources.Enabled && SelectedStation != null &&
                 (IsBox ? !searchingBox && pendingBoxCalendar != SelectedStation : !searchingSongs);
             AcceptButton = songQuery.Focused ? songFind : (boxQuery.Focused ? boxFind : choose);
@@ -850,7 +875,7 @@ internal static class RadioPlaylistChecker
 
         private async void FindSongs(string query, int page)
         {
-            if (searchingSongs || IsBox || !sources.Enabled)
+            if (searchingSongs || !IsSongSearch || !sources.Enabled)
                 return;
 
             if (query.Length < 2)
