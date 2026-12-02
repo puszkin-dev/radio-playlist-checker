@@ -15,9 +15,9 @@ using System.Windows.Forms;
 [assembly: System.Reflection.AssemblyProduct("Radio Playlist Checker")]
 [assembly: System.Reflection.AssemblyCompany("Grzegorz Przystupa")]
 [assembly: System.Reflection.AssemblyCopyright("Grzegorz Przystupa")]
-[assembly: System.Reflection.AssemblyVersion("0.4.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.4")]
+[assembly: System.Reflection.AssemblyVersion("0.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.5.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.5")]
 
 internal static class RadioPlaylistChecker
 {
