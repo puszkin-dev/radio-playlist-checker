@@ -631,6 +631,11 @@ internal static class RadioPlaylistChecker
         private bool openingYouTube;
         private PlaylistExport displayedPlaylist;
 
+        private static string SettingsPath
+        {
+            get { return Path.Combine(Application.StartupPath, "settings.ini"); }
+        }
+
         internal PlaylistWindow()
         {
             Text = "Radio Playlist Checker";
@@ -654,6 +659,8 @@ internal static class RadioPlaylistChecker
             var settings = AddSource("Ustawienia");
             directYouTube.Margin = new Padding(0, 8, 0, 0);
             settings.Controls.Add(directYouTube);
+            LoadSettings();
+            directYouTube.CheckedChanged += delegate { SaveSettings(); };
 
             var songSearch = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             AddFilter(songSearch, "Tytuł lub wykonawca utworu", songQuery, 390);
@@ -841,6 +848,49 @@ internal static class RadioPlaylistChecker
                     UpdateChoose();
                 }
             };
+        }
+
+        private void LoadSettings()
+        {
+            if (!File.Exists(SettingsPath))
+                return;
+
+            try
+            {
+                foreach (string line in File.ReadAllLines(SettingsPath, Encoding.UTF8))
+                {
+                    string[] setting = line.Split(new[] { '=' }, 2);
+                    bool enabled;
+                    if (setting.Length == 2 && setting[0].Trim().Equals("DirectYouTube",
+                        StringComparison.OrdinalIgnoreCase) && bool.TryParse(setting[1].Trim(), out enabled))
+                    {
+                        directYouTube.Checked = enabled;
+                        return;
+                    }
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        private void SaveSettings()
+        {
+            try
+            {
+                string contents = "[Settings]" + Environment.NewLine +
+                    "DirectYouTube=" + directYouTube.Checked + Environment.NewLine;
+                File.WriteAllText(SettingsPath, contents, new UTF8Encoding(true));
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
         }
 
         private FlowLayoutPanel AddSource(string title)
