@@ -548,8 +548,15 @@ internal static class RadioPlaylistChecker
 
     private sealed class PlaylistClient : WebClient
     {
-        internal PlaylistClient()
+        private readonly int timeout;
+
+        internal PlaylistClient() : this(12000)
         {
+        }
+
+        internal PlaylistClient(int timeout)
+        {
+            this.timeout = timeout;
             Encoding = Encoding.UTF8;
             Headers[HttpRequestHeader.UserAgent] = "Mozilla/5.0";
         }
@@ -557,8 +564,8 @@ internal static class RadioPlaylistChecker
         protected override WebRequest GetWebRequest(Uri address)
         {
             WebRequest request = base.GetWebRequest(address);
-            request.Timeout = 12000;
-            ((HttpWebRequest)request).ReadWriteTimeout = 12000;
+            request.Timeout = timeout;
+            ((HttpWebRequest)request).ReadWriteTimeout = timeout;
             return request;
         }
     }
@@ -588,12 +595,14 @@ internal static class RadioPlaylistChecker
         private readonly Button boxFind = new Button();
         private bool searchingBox;
         private Station pendingBoxCalendar;
+        private int selectedSourceIndex;
 
         private bool IsBox { get { return sources.SelectedIndex == 1; } }
         private bool IsSongSearch { get { return sources.SelectedIndex == 2; } }
+        private bool IsSettings { get { return sources.SelectedIndex == 3; } }
         private Station SelectedStation
         {
-            get { return IsSongSearch ? null : (Station)(IsBox ? boxStations.SelectedItem : stations.SelectedItem); }
+            get { return IsSongSearch || IsSettings ? null : (Station)(IsBox ? boxStations.SelectedItem : stations.SelectedItem); }
         }
         private static readonly DateTime ArchiveStart = new DateTime(2008, 1, 1);
         private readonly ComboBox archiveDates = new ComboBox
@@ -615,7 +624,18 @@ internal static class RadioPlaylistChecker
         private readonly Button playYouTube = new Button { Text = "Odsłuchaj w YouTube", AutoSize = true, Enabled = false };
         private readonly Button playSpotify = new Button { Text = "Odsłuchaj w Spotify", AutoSize = true, Enabled = false };
         private readonly Button savePlaylist = new Button { Text = "Zapisz playlistę do pliku (Ctrl+S)", AutoSize = true, Enabled = false };
+        private readonly CheckBox directYouTube = new CheckBox
+        {
+            Text = "Próbuj otworzyć bezpośredni link do utworu zamiast wyników wyszukiwania",
+            AutoSize = true
+        };
+        private bool openingYouTube;
         private PlaylistExport displayedPlaylist;
+
+        private static string SettingsPath
+        {
+            get { return Path.Combine(Application.StartupPath, "settings.ini"); }
+        }
 
         internal PlaylistWindow()
         {
@@ -638,6 +658,11 @@ internal static class RadioPlaylistChecker
             var odsluchane = AddSource("odSluchane.eu");
             var box = AddSource("Online Radio Box");
             var songs = AddSource("Wyszukiwarka utworów (Odsluchane.eu)");
+            var settings = AddSource("Ustawienia");
+            directYouTube.Margin = new Padding(0, 8, 0, 0);
+            settings.Controls.Add(directYouTube);
+            LoadSettings();
+            directYouTube.CheckedChanged += delegate { SaveSettings(); };
 
             var songSearch = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             AddFilter(songSearch, "Tytuł lub wykonawca utworu", songQuery, 390);
@@ -741,7 +766,7 @@ internal static class RadioPlaylistChecker
             playlist.MouseDown += SelectContextRow;
             playlist.SelectedIndexChanged += delegate
             {
-                playYouTube.Enabled = playSpotify.Enabled = playlist.SelectedItem is SongRow;
+                UpdatePlaybackButtons();
             };
 
             var menu = new ContextMenuStrip();
@@ -790,14 +815,31 @@ internal static class RadioPlaylistChecker
             };
             sources.SelectedIndexChanged += delegate
             {
-                songSearchGeneration++;
-                searchingSongs = false;
-                ClearDisplayedPlaylist();
-                songMore.Hide();
+                if (IsSettings)
+                {
+                    filters.Visible = playlist.Visible = footer.Visible = false;
+                    layout.SetRowSpan(sources, 4);
+                    UpdateChoose();
+                    return;
+                }
+
+                layout.SetRowSpan(sources, 1);
+                playlist.Visible = footer.Visible = true;
                 filters.Visible = !IsSongSearch;
                 archiveDateFilter.Visible = !IsBox && !IsSongSearch;
                 boxDateFilter.Visible = IsBox;
                 playlist.AccessibleName = IsSongSearch ? "Wyniki wyszukiwania" : "Playlista";
+                if (sources.SelectedIndex == selectedSourceIndex)
+                {
+                    UpdateChoose();
+                    return;
+                }
+
+                selectedSourceIndex = sources.SelectedIndex;
+                songSearchGeneration++;
+                searchingSongs = false;
+                ClearDisplayedPlaylist();
+                songMore.Hide();
                 if (IsSongSearch)
                 {
                     UpdateChoose();
@@ -824,6 +866,49 @@ internal static class RadioPlaylistChecker
                     UpdateChoose();
                 }
             };
+        }
+
+        private void LoadSettings()
+        {
+            if (!File.Exists(SettingsPath))
+                return;
+
+            try
+            {
+                foreach (string line in File.ReadAllLines(SettingsPath, Encoding.UTF8))
+                {
+                    string[] setting = line.Split(new[] { '=' }, 2);
+                    bool enabled;
+                    if (setting.Length == 2 && setting[0].Trim().Equals("DirectYouTube",
+                        StringComparison.OrdinalIgnoreCase) && bool.TryParse(setting[1].Trim(), out enabled))
+                    {
+                        directYouTube.Checked = enabled;
+                        return;
+                    }
+                }
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        private void SaveSettings()
+        {
+            try
+            {
+                string contents = "[Settings]" + Environment.NewLine +
+                    "DirectYouTube=" + directYouTube.Checked + Environment.NewLine;
+                File.WriteAllText(SettingsPath, contents, new UTF8Encoding(true));
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
         }
 
         private FlowLayoutPanel AddSource(string title)
@@ -861,10 +946,10 @@ internal static class RadioPlaylistChecker
 
         private void UpdateChoose()
         {
-            if (IsSongSearch)
+            if (IsSongSearch || IsSettings)
             {
                 choose.Enabled = false;
-                AcceptButton = songQuery.Focused ? songFind : null;
+                AcceptButton = IsSongSearch && songQuery.Focused ? songFind : null;
                 return;
             }
 
@@ -1103,6 +1188,13 @@ internal static class RadioPlaylistChecker
                 args.IsInputKey = true;
         }
 
+        private void UpdatePlaybackButtons()
+        {
+            bool songSelected = playlist.SelectedItem is SongRow;
+            playYouTube.Enabled = songSelected && !openingYouTube;
+            playSpotify.Enabled = songSelected;
+        }
+
         private void NavigatePlayback(object sender, KeyEventArgs args)
         {
             switch (args.KeyData)
@@ -1136,11 +1228,66 @@ internal static class RadioPlaylistChecker
                 "https://open.spotify.com/search/" + query;
         }
 
-        private void OpenPlayback(bool youTube)
+        private static string DirectYouTubeUrl(SongRow song)
+        {
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                try
+                {
+                    string html;
+                    using (var client = new PlaylistClient(30000))
+                    {
+                        client.Headers[HttpRequestHeader.UserAgent] =
+                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                            "(KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
+                        client.Headers[HttpRequestHeader.AcceptLanguage] =
+                            "pl-PL,pl;q=0.9,en-US;q=0.8,en;q=0.7";
+                        html = client.DownloadString(PlaybackSearchUrl(song, true));
+                    }
+
+                    Match video = Regex.Match(html, @"""videoId"":""(?<id>[A-Za-z0-9_-]{11})""");
+                    return video.Success ? "https://www.youtube.com/watch?v=" + video.Groups["id"].Value : null;
+                }
+                catch (WebException)
+                {
+                    if (attempt == 2)
+                        throw;
+                    System.Threading.Thread.Sleep(1500 * (attempt + 1));
+                }
+            }
+            return null;
+        }
+
+        private async void OpenPlayback(bool youTube)
         {
             var song = playlist.SelectedItem as SongRow;
-            if (song != null)
-                OpenBrowser(PlaybackSearchUrl(song, youTube));
+            if (song == null)
+                return;
+
+            string url = PlaybackSearchUrl(song, youTube);
+            if (youTube && directYouTube.Checked)
+            {
+                openingYouTube = true;
+                UpdatePlaybackButtons();
+                try
+                {
+                    string directUrl = await Task.Run(() => DirectYouTubeUrl(song));
+                    if (directUrl != null)
+                        url = directUrl;
+                }
+                catch (WebException)
+                {
+                }
+                finally
+                {
+                    openingYouTube = false;
+                    if (!IsDisposed)
+                        UpdatePlaybackButtons();
+                }
+            }
+
+            if (!IsDisposed)
+                OpenBrowser(url);
         }
 
         private string SelectedSongHistory
@@ -1500,7 +1647,7 @@ internal static class RadioPlaylistChecker
 
         protected override bool ProcessCmdKey(ref Message message, Keys keyData)
         {
-            if (keyData == (Keys.Control | Keys.S) && savePlaylist.Enabled)
+            if (keyData == (Keys.Control | Keys.S) && !IsSettings && savePlaylist.Enabled)
             {
                 savePlaylist.PerformClick();
                 return true;

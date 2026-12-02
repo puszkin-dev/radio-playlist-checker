@@ -1,3 +1,4 @@
 *.exe
 *.log
 /Co było grane.cs
+/settings.ini
