@@ -576,7 +576,7 @@ internal static class RadioPlaylistChecker
         private readonly ComboBox stations = new ComboBox();
         private readonly TextBox stationQuery = new TextBox();
         private readonly TextBox songQuery = new TextBox();
-        private readonly Button songFind = new Button { Text = "Szukaj utworu", AutoSize = true, Margin = new Padding(0, 24, 0, 0) };
+        private readonly Button songFind = new Button { Text = "Szukaj utworu (Alt+W)", AutoSize = true, Margin = new Padding(0, 24, 0, 0) };
         private readonly Button songMore = new Button { Text = "Więcej wyników", AutoSize = true, Visible = false };
         private string activeSongQuery;
         private int nextSongPage;
@@ -665,7 +665,7 @@ internal static class RadioPlaylistChecker
             directYouTube.CheckedChanged += delegate { SaveSettings(); };
 
             var songSearch = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-            AddFilter(songSearch, "Tytuł lub wykonawca utworu", songQuery, 390);
+            AddFilter(songSearch, "Tytuł lub wykonawca utworu (Alt+F)", songQuery, 390);
             songSearch.Controls.Add(songFind);
             songFind.Click += delegate { FindSongs(songQuery.Text.Trim(), 1); };
             songQuery.Enter += delegate { AcceptButton = songFind; };
@@ -679,7 +679,7 @@ internal static class RadioPlaylistChecker
                 }
             };
             songs.Controls.Add(songSearch);
-            AddFilter(odsluchane, "Szukaj stacji po nazwie", stationQuery, 410);
+            AddFilter(odsluchane, "Szukaj stacji po nazwie (Alt+F)", stationQuery, 410);
             AddFilter(odsluchane, "Wybierz stację", stations, 410);
             stations.MaxDropDownItems = 16;
             stations.AutoCompleteSource = AutoCompleteSource.ListItems;
@@ -705,7 +705,7 @@ internal static class RadioPlaylistChecker
 
             var search = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             box.Controls.Add(search);
-            AddFilter(search, "Nazwa lub adres stacji Online Radio Box", boxQuery, 400);
+            AddFilter(search, "Nazwa lub adres stacji Online Radio Box (Alt+F)", boxQuery, 400);
             boxFind.Text = "Szukaj";
             boxFind.AutoSize = true;
             boxFind.Margin = new Padding(0, 24, 0, 0);
@@ -742,7 +742,7 @@ internal static class RadioPlaylistChecker
             boxDateFilter = AddFilter(filters, "Wybierz datę", datePicker, 145);
             boxDateFilter.Visible = false;
             AddFilter(filters, "Wybierz godzinę", hours, 135);
-            choose.Text = "Wybierz";
+            choose.Text = "Wybierz (Alt+W)";
             choose.AutoSize = true;
             choose.MinimumSize = new Size(95, 29);
             choose.Margin = new Padding(4, 24, 0, 0);
@@ -979,6 +979,7 @@ internal static class RadioPlaylistChecker
                 songMore.Hide();
             }
             status.Text = "Szukanie utworów…";
+            bool focusPlaylist = false;
             try
             {
                 SongSearchPage result = await Task.Run(() => SearchOdsluchaneSongs(query, page));
@@ -994,8 +995,7 @@ internal static class RadioPlaylistChecker
                 {
                     if (page > 1)
                         playlist.SelectedIndex = previousCount;
-                    if (songQuery.Focused || songFind.Focused || songMore.Focused)
-                        playlist.Focus();
+                    focusPlaylist = songQuery.Focused || songFind.Focused || songMore.Focused;
                 }
                 songMore.Visible = result.HasMore;
             }
@@ -1014,6 +1014,8 @@ internal static class RadioPlaylistChecker
                     UpdateChoose();
                 }
             }
+            if (focusPlaylist && !IsDisposed && generation == songSearchGeneration)
+                playlist.Focus();
         }
 
         private async void FindBoxStations(object sender, EventArgs args)
@@ -1191,7 +1193,7 @@ internal static class RadioPlaylistChecker
         private void UpdatePlaybackButtons()
         {
             bool songSelected = playlist.SelectedItem is SongRow;
-            playYouTube.Enabled = songSelected && !openingYouTube;
+            playYouTube.Enabled = songSelected;
             playSpotify.Enabled = songSelected;
         }
 
@@ -1261,7 +1263,7 @@ internal static class RadioPlaylistChecker
         private async void OpenPlayback(bool youTube)
         {
             var song = playlist.SelectedItem as SongRow;
-            if (song == null)
+            if (song == null || youTube && openingYouTube)
                 return;
 
             string url = PlaybackSearchUrl(song, youTube);
@@ -1643,10 +1645,21 @@ internal static class RadioPlaylistChecker
             displayedPlaylist = null;
             savePlaylist.Enabled = false;
             playlist.Items.Clear();
+            UpdatePlaybackButtons();
         }
 
         protected override bool ProcessCmdKey(ref Message message, Keys keyData)
         {
+            if (keyData == (Keys.Alt | Keys.F) && !IsSettings)
+            {
+                (IsSongSearch ? songQuery : (IsBox ? boxQuery : stationQuery)).Focus();
+                return true;
+            }
+            if (keyData == (Keys.Alt | Keys.W) && !IsSettings)
+            {
+                (IsSongSearch ? songFind : choose).PerformClick();
+                return true;
+            }
             if (keyData == (Keys.Control | Keys.S) && !IsSettings && savePlaylist.Enabled)
             {
                 savePlaylist.PerformClick();
