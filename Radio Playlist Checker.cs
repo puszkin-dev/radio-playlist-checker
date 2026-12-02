@@ -771,8 +771,19 @@ internal static class RadioPlaylistChecker
 
             var menu = new ContextMenuStrip();
             var copy = new ToolStripMenuItem("Kopiuj", null, CopySong);
-            menu.Items.Add(copy);
-            menu.Opening += delegate { copy.Enabled = playlist.SelectedItem is SongRow; };
+            var menuYouTube = new ToolStripMenuItem(playYouTube.Text, null,
+                delegate { OpenPlayback(true); });
+            var menuSpotify = new ToolStripMenuItem(playSpotify.Text, null,
+                delegate { OpenPlayback(false); });
+            var copyYouTube = new ToolStripMenuItem("Skopiuj bezpośredni link do Youtube", null,
+                CopyDirectYouTubeLink);
+            menu.Items.AddRange(new ToolStripItem[] { copy, menuYouTube, menuSpotify, copyYouTube });
+            menu.Opening += delegate
+            {
+                bool songSelected = playlist.SelectedItem is SongRow;
+                copy.Enabled = menuSpotify.Enabled = songSelected;
+                menuYouTube.Enabled = copyYouTube.Enabled = songSelected && !openingYouTube;
+            };
             playlist.ContextMenuStrip = menu;
             Disposed += delegate { menu.Dispose(); };
 
@@ -1463,9 +1474,51 @@ internal static class RadioPlaylistChecker
             if (song == null)
                 return;
 
+            CopyText(song.ToString());
+        }
+
+        private async void CopyDirectYouTubeLink(object sender, EventArgs args)
+        {
+            var song = playlist.SelectedItem as SongRow;
+            if (song == null || openingYouTube)
+                return;
+
+            openingYouTube = true;
+            UpdatePlaybackButtons();
             try
             {
-                Clipboard.SetText(song.ToString());
+                string directUrl;
+                try
+                {
+                    directUrl = await Task.Run(() => DirectYouTubeUrl(song));
+                }
+                catch (WebException)
+                {
+                    directUrl = null;
+                }
+
+                if (IsDisposed)
+                    return;
+                if (directUrl == null)
+                {
+                    MessageBox.Show(this, "Nie udało się znaleźć bezpośredniego linku YouTube.", Text);
+                    return;
+                }
+                CopyText(directUrl);
+            }
+            finally
+            {
+                openingYouTube = false;
+                if (!IsDisposed)
+                    UpdatePlaybackButtons();
+            }
+        }
+
+        private void CopyText(string text)
+        {
+            try
+            {
+                Clipboard.SetText(text);
             }
             catch (System.Runtime.InteropServices.ExternalException)
             {
