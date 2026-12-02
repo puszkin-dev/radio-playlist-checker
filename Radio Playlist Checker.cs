@@ -1576,6 +1576,9 @@ internal static class RadioPlaylistChecker
 
         private async void LoadSelected(object sender, EventArgs args)
         {
+            if (!sources.Enabled)
+                return;
+
             UpdateHours();
             DateTime date = SelectedDate;
             int? hour = hours.SelectedIndex == 0 ? (int?)null : hours.SelectedIndex - 1;
@@ -1587,10 +1590,11 @@ internal static class RadioPlaylistChecker
             if (IsBox)
                 range += " (czas stacji)";
             string period = date.ToString("d MMMM yyyy", Polish) + ", " + range;
-            sources.Enabled = archiveDates.Enabled = datePicker.Enabled = hours.Enabled = choose.Enabled = false;
+            sources.Enabled = archiveDates.Enabled = datePicker.Enabled = hours.Enabled = false;
             ClearDisplayedPlaylist();
             songMore.Hide();
             bool focusPlaylist = false;
+            bool emptyPlaylist = false;
             var log = new PlaylistLog(station, date, hour);
             int attempt = 0;
             try
@@ -1625,6 +1629,7 @@ internal static class RadioPlaylistChecker
                     status.Text = period + (tracks.Length == 0 ? "   •   Brak utworów" :
                         "   •   Liczba utworów: " + tracks.Length);
                     focusPlaylist = tracks.Length > 0;
+                    emptyPlaylist = tracks.Length == 0;
                     break;
                 }
             }
@@ -1637,7 +1642,12 @@ internal static class RadioPlaylistChecker
             if (focusPlaylist)
                 playlist.Focus();
             else
+            {
+                if (emptyPlaylist)
+                    MessageBox.Show(this, "Serwis nie zawiera playlisty w wybranym zakresie czasu",
+                        "Brak utworów", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 choose.Focus();
+            }
         }
 
         private void ClearDisplayedPlaylist()
